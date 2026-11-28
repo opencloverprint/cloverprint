@@ -6,13 +6,13 @@ Cloverprint is a free, open-source tool for artists. It takes a fingerprint of e
 
 Someone who steals your art has the final image. You have the forty dated sketches that came before it. Nobody can fake that history after the fact.
 
-> **Status: early development.** Nothing here is ready to use yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Status: v1 works, not yet released.** It seals, browses, moves and checks proofs end to end. See [docs/PLAN.md](docs/PLAN.md) for what's done and what's next.
 
 ## What it does
 
 - **Seal.** You drop in any file: a PNG, a `.procreate`, a `.psd`, a `.kra`, a time-lapse video. Your device computes its fingerprint (a SHA-256 hash). Only that fingerprint leaves your device. It's sent to the free [OpenTimestamps](https://opentimestamps.org) servers and anchored in the Bitcoin blockchain, which is used purely as a public clock. You need no wallet, no account and no money.
 - **Trail.** Each artwork is a folder. Every stage you seal is linked to the one before, so the record shows the piece growing over time.
-- **Clover Card.** A shareable image with your artwork's stages, dates and a QR code. Post it next to your art.
+- **Clover Card.** A shareable image with your artwork's stages, their dates and where to check them. Post it next to your art.
 - **Ask Carmen.** The check page. Anyone (a client, a platform, a lawyer) can drop in your file and its proof and get a plain answer.
 
 ## What it does NOT do
@@ -33,12 +33,20 @@ We'd rather tell you this up front:
 
 ## Checking a proof without Cloverprint
 
+The easiest way is the **Ask Carmen** page: drop in the file and its proof. It runs on your device and asks two independent Bitcoin block explorers.
+
+Or use the official OpenTimestamps client (on macOS or Linux; on Windows it currently fails to start):
+
 ```bash
 pip install opentimestamps-client
 ots verify "final.png.ots" -f "final.png"
 ```
 
-(The full guide is coming with the first release.)
+Each proof lives in `<artwork>/cloverprint/stamps/<fingerprint>.ots`.
+
+## Developing
+
+No build step and no dependencies. Serve the folder with any static server and open `/app/`. Tests: see [docs/TESTING.md](docs/TESTING.md).
 
 ## License
 

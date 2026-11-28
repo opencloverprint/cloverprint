@@ -1,0 +1,682 @@
+// Cloverprint app: the vault browser and the seal flow.
+import * as V from '../lib/vault.js';
+import * as ots from '../lib/ots.js';
+import { sha256Blob } from '../lib/sha256.js';
+import { thumbnailUrl, previewOf, kindOf, ext } from '../lib/preview.js';
+import { makeCard, makeStrip } from '../lib/card.js';
+import { t, tn, getLang, setLang } from '../lib/i18n.js';
+import {
+  h, $, ask, confirmBox, choose, editText, toast, download, fmtDate, fmtSize,
+} from '../lib/dom.js';
+
+const VERIFY_URL = new URL('../verify/', location.href).href;
+const canOpenFolders = typeof window.showDirectoryPicker === 'function';
+
+const state = {
+  root: null,          // FileSystemDirectoryHandle
+  scan: null,          // { artworks, loose }
+  view: null,          // artwork name, or '#loose' / '#trash'
+  selected: new Set(), // file names in the current view
+  anchor: null,        // for shift-click ranges
+  busy: null,          // { label, pct } while sealing
+  checking: false,
+  trash: [],
+};
+
+// ---------- recent vaults (IndexedDB keeps folder handles between visits) ----------
+
+function db() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('cloverprint', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('vaults', { keyPath: 'name' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function recentVaults() {
+  try {
+    const d = await db();
+    return await new Promise((res) => {
+      const q = d.transaction('vaults').objectStore('vaults').getAll();
+      q.onsuccess = () => res(q.result.sort((a, b) => b.openedAt - a.openedAt));
+      q.onerror = () => res([]);
+    });
+  } catch { return []; }
+}
+async function rememberVault(handle) {
+  try {
+    const d = await db();
+    d.transaction('vaults', 'readwrite').objectStore('vaults').put({ name: handle.name, handle, openedAt: Date.now() });
+  } catch { /* private mode: fine */ }
+}
+async function forgetVault(name) {
+  try { (await db()).transaction('vaults', 'readwrite').objectStore('vaults').delete(name); } catch { /* ignore */ }
+}
+
+// ---------- thumbnails ----------
+
+const thumbs = new Map(); // key -> Promise<{kind,url}>
+const thumbKey = (art, f) => `${art}/${f.name}|${f.size}|${f.modified}`;
+function thumbFor(art, f) {
+  const k = thumbKey(art, f);
+  if (!thumbs.has(k)) thumbs.set(k, f.handle.getFile().then((file) => thumbnailUrl(file)).catch(() => ({ kind: 'none' })));
+  return thumbs.get(k);
+}
+
+// ---------- opening ----------
+
+async function openVault(handle) {
+  let perm = await handle.queryPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') { toast(t('Cloverprint needs permission to use that folder.'), 'error'); return; }
+  state.root = handle;
+  state.view = null;
+  state.selected.clear();
+  await rememberVault(handle);
+  await rescan();
+  checkConfirmations({ quiet: true });
+}
+
+async function pickVault() {
+  try {
+    const handle = await window.showDirectoryPicker({ id: 'cloverprint-vault', mode: 'readwrite' });
+    await openVault(handle);
+  } catch (e) {
+    if (e.name !== 'AbortError') toast(String(e.message || e), 'error');
+  }
+}
+
+async function rescan() {
+  try {
+    state.scan = await V.scanVault(state.root);
+    state.trash = await V.listTrash(state.root);
+  } catch (e) {
+    toast(t('Could not read the vault: {e}', { e: e.message || e }), 'error', 9000);
+    return;
+  }
+  const names = state.scan.artworks.map((a) => a.name);
+  if (!state.view || (!state.view.startsWith('#') && !names.includes(state.view))) {
+    state.view = names[0] || (state.scan.loose.length ? '#loose' : null);
+  }
+  const files = currentFiles().map((f) => f.name);
+  for (const s of [...state.selected]) if (!files.includes(s)) state.selected.delete(s);
+  render();
+}
+
+const currentArt = () => state.scan?.artworks.find((a) => a.name === state.view) || null;
+function currentFiles() {
+  if (!state.scan) return [];
+  if (state.view === '#loose') return state.scan.loose;
+  if (state.view === '#trash') return [];
+  return currentArt()?.files || [];
+}
+const totalNew = () => state.scan?.artworks.reduce((n, a) => n + a.counts.new, 0) || 0;
+const totalPending = () => state.scan?.artworks.reduce((n, a) => n + a.counts.pending, 0) || 0;
+
+// ---------- actions ----------
+
+async function sealAll() {
+  if (state.busy) return;
+  const arts = state.scan.artworks.filter((a) => a.counts.new);
+  if (!arts.length) return;
+  state.busy = { label: t('Getting ready…'), pct: 0 };
+  render();
+  try {
+    const r = await V.seal(arts, {
+      onProgress: (p) => {
+        if (p.phase === 'hash') state.busy = { label: t('Fingerprinting {name}', { name: p.name }), pct: p.total ? p.done / p.total : 0 };
+        if (p.phase === 'stamp') state.busy = { label: t('Asking the timestamp servers…'), pct: 1 };
+        if (p.phase === 'write') state.busy = { label: t('Saving proofs…'), pct: 1 };
+        renderBusy();
+      },
+    });
+    state.busy = null;
+    await rescan();
+    if (r.sealed) {
+      toast(tn(r.sealed, 'Sealed 1 file. Bitcoin confirmation usually takes a few hours.', 'Sealed {n} files. Bitcoin confirmation usually takes a few hours.'), 'ok', 8000);
+    } else if (r.unchanged) {
+      toast(t('Those files were already sealed. Their records are up to date.'), 'ok');
+    }
+  } catch (e) {
+    state.busy = null;
+    render();
+    toast(t('Nothing was sealed: {e}', { e: e.message || e }), 'error', 12000);
+  }
+}
+
+async function checkConfirmations({ quiet = false } = {}) {
+  if (state.checking || !state.scan || !totalPending()) {
+    if (!quiet && !totalPending()) toast(t('Nothing is waiting for Bitcoin.'), 'ok');
+    return;
+  }
+  if (!navigator.onLine) { if (!quiet) toast(t('You are offline. Cloverprint will check next time.'), 'info'); return; }
+  state.checking = true; render();
+  try {
+    const r = await V.confirm(state.scan.artworks.filter((a) => a.counts.pending));
+    state.checking = false;
+    await rescan();
+    if (r.confirmed) toast(tn(r.confirmed, '1 stamp is now anchored in Bitcoin.', '{n} stamps are now anchored in Bitcoin.'), 'ok', 8000);
+    else if (!quiet) toast(t('Still waiting for Bitcoin. This usually takes a few hours.'), 'info');
+    if (r.errors.length && !quiet) toast(t('Some checks failed: {e}', { e: r.errors.map((x) => `${x.name}: ${x.error}`).join('; ') }), 'error', 12000);
+  } catch (e) {
+    state.checking = false; render();
+    if (!quiet) toast(String(e.message || e), 'error');
+  }
+}
+
+async function run(fn, okMsg) {
+  try {
+    await fn();
+    await rescan();
+    if (okMsg) toast(okMsg, 'ok');
+  } catch (e) {
+    toast(e instanceof V.VaultError ? e.message : t('That didn\'t work: {e}', { e: e.message || e }), 'error', 9000);
+    await rescan();
+  }
+}
+
+async function newArtwork() {
+  const name = await ask({ title: t('New artwork'), label: t('One folder per artwork. You can rename it later.'), okText: t('Create') });
+  if (name == null) return;
+  await run(async () => { state.view = await V.createArtwork(state.root, name); state.selected.clear(); });
+}
+
+async function addFiles(files) {
+  const art = currentArt();
+  if (!art || !files.length) return;
+  await run(async () => {
+    const names = await V.importFiles(state.root, art.name, files);
+    state.selected = new Set(names);
+  }, tn(files.length, 'Added 1 file. Seal it when you\'re ready.', 'Added {n} files. Seal them when you\'re ready.'));
+}
+
+function pickFiles() {
+  const input = h('input', { type: 'file', multiple: true, style: { display: 'none' } });
+  input.addEventListener('change', () => { addFiles([...input.files]); input.remove(); });
+  document.body.append(input);
+  input.click();
+}
+
+async function renameSelected() {
+  const [name] = [...state.selected];
+  if (!name) return;
+  const base = name.split('/').pop();
+  const to = await ask({ title: t('Rename file'), value: base, okText: t('Rename'), selectStem: true });
+  if (to == null || to === base) return;
+  await run(async () => {
+    const n = await V.renameFile(state.root, state.view, name, to);
+    state.selected = new Set([n]);
+  });
+}
+
+async function moveSelected(target) {
+  const names = [...state.selected];
+  if (!names.length) return;
+  if (!target) {
+    const options = state.scan.artworks.filter((a) => a.name !== state.view).map((a) => ({ label: a.name, value: a.name }));
+    options.push({ label: '＋ ' + t('New artwork…'), value: '#new' });
+    target = await choose({ title: tn(names.length, 'Move 1 file to…', 'Move {n} files to…'), options });
+    if (!target) return;
+    if (target === '#new') {
+      const n = await ask({ title: t('New artwork'), okText: t('Create') });
+      if (n == null) return;
+      try { target = await V.createArtwork(state.root, n); } catch (e) { toast(e.message, 'error'); return; }
+    }
+  }
+  const from = state.view;
+  await run(async () => {
+    for (const n of names) {
+      if (from === '#loose') await V.adoptLoose(state.root, n, target);
+      else await V.moveFile(state.root, from, n, target);
+    }
+    state.selected.clear();
+  }, tn(names.length, 'Moved 1 file to {to}. Its proofs went with it.', 'Moved {n} files to {to}. Their proofs went with them.', { to: target }));
+}
+
+async function duplicateSelected() {
+  const [name] = [...state.selected];
+  if (!name) return;
+  await run(async () => { state.selected = new Set([await V.duplicateFile(state.root, state.view, name)]); });
+}
+
+async function trashSelected() {
+  const names = [...state.selected];
+  if (!names.length || state.view === '#loose') return;
+  const art = currentArt();
+  const sealed = names.filter((n) => art.files.find((f) => f.name === n)?.stage);
+  if (sealed.length) {
+    const ok = await confirmBox({
+      title: tn(names.length, 'Move 1 file to trash?', 'Move {n} files to trash?'),
+      body: t('Sealed files are your evidence. A proof is useless without its original file. The trash keeps them until you delete them for good.'),
+      okText: t('Move to trash'),
+    });
+    if (!ok) return;
+  }
+  await run(async () => {
+    for (const n of names) await V.trashFile(state.root, state.view, n);
+    state.selected.clear();
+  }, tn(names.length, 'Moved 1 file to trash.', 'Moved {n} files to trash.'));
+}
+
+async function renameArtwork() {
+  const art = currentArt();
+  const to = await ask({ title: t('Rename artwork'), value: art.name, okText: t('Rename') });
+  if (to == null || to === art.name) return;
+  await run(async () => { state.view = await V.renameArtwork(state.root, art.name, to); });
+}
+
+async function trashArtwork() {
+  const art = currentArt();
+  const ok = await confirmBox({
+    title: t('Move "{name}" to trash?', { name: art.name }),
+    body: t('The whole folder goes to the trash, proofs included. You can restore it from there.'),
+    okText: t('Move to trash'), danger: true,
+  });
+  if (!ok) return;
+  await run(async () => { await V.trashArtwork(state.root, art.name); state.view = null; state.selected.clear(); });
+}
+
+async function editNotes() {
+  const art = currentArt();
+  const text = await editText({ title: t('Notes for {name}', { name: art.name }), value: await V.readNotes(state.root, art.name) });
+  if (text == null) return;
+  await run(() => V.writeNotes(state.root, art.name, text), t('Notes saved to notes.md.'));
+}
+
+async function downloadProof(art, f) {
+  try {
+    const bytes = await V.readProof(art.dir, f.stage.sha256);
+    download(bytes, `${f.name.split('/').pop()}.ots`);
+  } catch (e) { toast(String(e.message || e), 'error'); }
+}
+
+async function makeImage(kind) {
+  const art = currentArt();
+  try {
+    const blob = kind === 'card' ? await makeCard(art, VERIFY_URL) : await makeStrip(art);
+    const name = kind === 'card' ? 'card.png' : 'strip.png';
+    await V.writeAppFile(art.dir, name, blob);
+    download(blob, `${art.name} - ${kind === 'card' ? 'Clover Card' : 'process'}.png`);
+    toast(t('Saved to {path} and downloaded.', { path: `${art.name}/cloverprint/${name}` }), 'ok');
+  } catch (e) { toast(String(e.message || e), 'error'); }
+}
+
+// ---------- quick seal (no folder access: phones, Firefox, Safari) ----------
+
+async function quickSeal(files) {
+  if (!files.length) return;
+  state.busy = { label: t('Getting ready…'), pct: 0 };
+  render();
+  try {
+    const items = [];
+    let i = 0;
+    for (const file of files) {
+      state.busy = { label: t('Fingerprinting {name}', { name: file.name }), pct: i++ / files.length };
+      renderBusy();
+      const digest = await sha256Blob(file);
+      items.push({ file, digest, ...ots.fileTimestamp(digest, crypto.getRandomValues(new Uint8Array(16))) });
+    }
+    state.busy = { label: t('Asking the timestamp servers…'), pct: 1 };
+    renderBusy();
+    await ots.submit(ots.merkleJoin(items.map((x) => x.tip)));
+    for (const x of items) download(ots.serializeDetached(x.digest, x.root), `${x.file.name}.ots`);
+    state.busy = null;
+    render();
+    toast(tn(items.length, 'Sealed. Keep the .ots file next to your art: you need both.', 'Sealed {n} files. Keep each .ots file next to its art: you need both.'), 'ok', 12000);
+  } catch (e) {
+    state.busy = null;
+    render();
+    toast(t('Nothing was sealed: {e}', { e: e.message || e }), 'error', 12000);
+  }
+}
+
+function pickQuickSeal() {
+  const input = h('input', { type: 'file', multiple: true, style: { display: 'none' } });
+  input.addEventListener('change', () => { quickSeal([...input.files]); input.remove(); });
+  document.body.append(input);
+  input.click();
+}
+
+// ---------- rendering ----------
+
+const STATUS = {
+  new: () => ({ label: t('Not sealed'), cls: 'new' }),
+  changed: () => ({ label: t('Changed'), cls: 'new' }),
+  pending: () => ({ label: t('Sealed · waiting'), cls: 'pending' }),
+  sealed: () => ({ label: t('Sealed · Bitcoin ✓'), cls: 'sealed' }),
+};
+
+function langToggle() {
+  return h('button', {
+    class: 'ghost small', title: t('Language'),
+    onclick: () => { setLang(getLang() === 'es' ? 'en' : 'es'); render(); },
+  }, getLang() === 'es' ? 'English' : 'Español');
+}
+
+async function renderWelcome(app) {
+  const recents = canOpenFolders ? await recentVaults() : [];
+  app.replaceChildren(h('main', { class: 'welcome' },
+    h('div', { class: 'welcome-card' },
+      h('div', { class: 'brand' }, '🍀 Cloverprint'),
+      h('h1', {}, t('Turn your drawing process into evidence.')),
+      h('p', { class: 'lede' }, t('Seal your sketches, drafts and finals with a public date. If someone steals your art, you can show every stage, sealed before the finished piece existed.')),
+      canOpenFolders
+        ? [
+          h('button', { class: 'primary big', onclick: pickVault }, t('Open my art folder')),
+          h('p', { class: 'hint' }, t('Pick any folder. Each subfolder becomes one artwork. Cloverprint never uploads your art: only fingerprints leave your device.')),
+          recents.length ? h('div', { class: 'recents' },
+            h('h3', {}, t('Recent vaults')),
+            recents.map((r) => h('div', { class: 'recent' },
+              h('button', { class: 'link', onclick: () => openVault(r.handle).catch((e) => toast(String(e.message || e), 'error')) }, '📁 ' + r.name),
+              h('button', { class: 'ghost small', title: t('Forget'), onclick: async () => { await forgetVault(r.name); render(); } }, '×')))) : null,
+          h('div', { class: 'or' }, t('or')),
+          h('button', { class: 'ghost', onclick: pickQuickSeal }, t('Quick seal a few files')),
+        ]
+        : [
+          h('div', { class: 'notice' },
+            h('strong', {}, t('This browser can\'t open folders.')), ' ',
+            t('Folder vaults need Chrome or Edge on a computer, or a Chromebook. You can still seal files here: you\'ll get a proof file for each one.')),
+          h('button', { class: 'primary big', onclick: pickQuickSeal }, t('Seal files')),
+        ],
+      h('ul', { class: 'promises' },
+        h('li', {}, t('Proves when each stage existed. It doesn\'t "poison" AI or stop screenshots: nothing can.')),
+        h('li', {}, t('Proofs are standard OpenTimestamps files anyone can check, even without us.')),
+        h('li', {}, t('Keep your original files. A proof is useless without them.'))),
+      h('footer', {}, h('a', { href: VERIFY_URL }, t('Ask Carmen: check a proof')), ' · ', langToggle())),
+    state.busy ? busyBox() : null));
+}
+
+function busyBox() {
+  return h('div', { class: 'busy', id: 'busy' },
+    h('div', { class: 'busy-label' }, state.busy.label),
+    h('div', { class: 'bar' }, h('div', { style: { width: `${Math.round(state.busy.pct * 100)}%` } })));
+}
+function renderBusy() {
+  const el = $('#busy');
+  if (el) el.replaceWith(busyBox()); else render();
+}
+
+function sidebar() {
+  const { artworks, loose } = state.scan;
+  const item = (key, label, badge, extra = {}) => h('button', {
+    class: 'side-item' + (state.view === key ? ' active' : ''),
+    onclick: () => { state.view = key; state.selected.clear(); render(); },
+    ...extra,
+  }, h('span', { class: 'side-name' }, label), badge);
+  const badgeFor = (a) => (a.counts.missing ? h('span', { class: 'badge warn', title: t('Sealed files missing') }, '⚠ ' + a.counts.missing)
+    : a.counts.new ? h('span', { class: 'badge new', title: t('Not sealed yet') }, a.counts.new)
+      : a.files.length ? h('span', { class: 'badge ok', title: t('All sealed') }, a.counts.pending ? '⏳' : '✓') : null);
+  return h('nav', { class: 'sidebar' },
+    h('div', { class: 'side-head' },
+      h('span', {}, t('Artworks')),
+      h('button', { class: 'ghost small', onclick: newArtwork, title: t('New artwork') }, '＋')),
+    artworks.length ? artworks.map((a) => item(a.name, a.name === V.INBOX_DIR ? '📥 ' + t('Inbox') : a.name, badgeFor(a), {
+      ondragover: (e) => { if (e.dataTransfer.types.includes('application/x-cloverprint') && a.name !== state.view) { e.preventDefault(); e.currentTarget.classList.add('drop'); } },
+      ondragleave: (e) => e.currentTarget.classList.remove('drop'),
+      ondrop: (e) => {
+        e.preventDefault(); e.currentTarget.classList.remove('drop');
+        const names = JSON.parse(e.dataTransfer.getData('application/x-cloverprint') || '[]');
+        if (names.length) { state.selected = new Set(names); moveSelected(a.name); }
+      },
+    })) : h('p', { class: 'side-empty' }, t('No artworks yet.')),
+    loose.length ? item('#loose', t('Unsorted files'), h('span', { class: 'badge' }, loose.length)) : null,
+    h('div', { class: 'side-foot' },
+      item('#trash', '🗑 ' + t('Trash'), state.trash.length ? h('span', { class: 'badge' }, state.trash.length) : null)));
+}
+
+function topbar() {
+  const n = totalNew(), p = totalPending();
+  return h('header', { class: 'topbar' },
+    h('div', { class: 'brand' }, '🍀 Cloverprint'),
+    h('div', { class: 'vault-name', title: t('Your vault folder') }, '📁 ' + state.root.name),
+    h('div', { class: 'spacer' }),
+    p ? h('button', { class: 'ghost small', onclick: () => checkConfirmations(), disabled: state.checking },
+      state.checking ? t('Checking…') : tn(p, '1 waiting for Bitcoin', '{n} waiting for Bitcoin')) : null,
+    h('button', { class: 'primary', onclick: sealAll, disabled: !n || !!state.busy },
+      n ? tn(n, 'Seal 1 new file', 'Seal {n} new files') : t('Everything is sealed ✓')),
+    h('button', { class: 'ghost small', onclick: rescan, title: t('Look for changes') }, '↻'),
+    h('button', { class: 'ghost small', onclick: () => { state.root = null; state.scan = null; render(); }, title: t('Close vault') }, t('Close')),
+    langToggle());
+}
+
+function tile(art, f, index) {
+  const sel = state.selected.has(f.name);
+  const st = f.status ? STATUS[f.status]() : null;
+  const img = h('div', { class: 'thumb' }, h('span', { class: 'ext' }, ext(f.name).toUpperCase() || '?'));
+  if (art) {
+    thumbFor(art.name, f).then((r) => {
+      if (r.url) img.replaceChildren(h('img', { src: r.url, alt: '', loading: 'lazy', draggable: 'false' }));
+      else if (kindOf(f.name) === 'video') img.replaceChildren(h('span', { class: 'ext' }, '▶ ' + ext(f.name).toUpperCase()));
+    });
+  }
+  return h('div', {
+    class: 'tile' + (sel ? ' selected' : ''), tabindex: 0, draggable: 'true', role: 'option', 'aria-selected': String(sel),
+    onclick: (e) => select(f.name, index, e),
+    ondblclick: () => { state.selected = new Set([f.name]); render(); },
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(f.name, index, e); } },
+    oncontextmenu: (e) => { e.preventDefault(); if (!state.selected.has(f.name)) select(f.name, index, {}); contextMenu(e.clientX, e.clientY); },
+    ondragstart: (e) => {
+      if (!state.selected.has(f.name)) state.selected = new Set([f.name]);
+      e.dataTransfer.setData('application/x-cloverprint', JSON.stringify([...state.selected]));
+      e.dataTransfer.effectAllowed = 'move';
+    },
+  }, img,
+  h('div', { class: 'tile-name', title: f.name }, f.name),
+  st ? h('div', { class: `chip ${st.cls}` }, st.label) : null);
+}
+
+function select(name, index, e) {
+  const files = currentFiles();
+  if (e.shiftKey && state.anchor != null) {
+    const [a, b] = [Math.min(state.anchor, index), Math.max(state.anchor, index)];
+    state.selected = new Set(files.slice(a, b + 1).map((f) => f.name));
+  } else if (e.ctrlKey || e.metaKey) {
+    if (state.selected.has(name)) state.selected.delete(name); else state.selected.add(name);
+    state.anchor = index;
+  } else {
+    state.selected = new Set([name]);
+    state.anchor = index;
+  }
+  render();
+}
+
+function contextMenu(x, y) {
+  closeMenu();
+  const one = state.selected.size === 1;
+  const loose = state.view === '#loose';
+  const items = loose
+    ? [[t('Move to…'), () => moveSelected()]]
+    : [
+      one && [t('Rename'), renameSelected],
+      [t('Move to…'), () => moveSelected()],
+      one && [t('Duplicate'), duplicateSelected],
+      [t('Move to trash'), trashSelected, 'danger'],
+    ].filter(Boolean);
+  const menu = h('div', { class: 'menu', id: 'menu', style: { left: `${x}px`, top: `${y}px` }, role: 'menu' },
+    items.map(([label, fn, cls]) => h('button', { class: cls || '', role: 'menuitem', onclick: () => { closeMenu(); fn(); } }, label)));
+  document.body.append(menu);
+  const r = menu.getBoundingClientRect();
+  if (r.right > innerWidth) menu.style.left = `${innerWidth - r.width - 8}px`;
+  if (r.bottom > innerHeight) menu.style.top = `${innerHeight - r.height - 8}px`;
+  setTimeout(() => addEventListener('click', closeMenu, { once: true }), 0);
+}
+function closeMenu() { $('#menu')?.remove(); }
+
+function selectionBar() {
+  const n = state.selected.size;
+  if (!n) return null;
+  const loose = state.view === '#loose';
+  return h('div', { class: 'selbar' },
+    h('span', {}, tn(n, '1 selected', '{n} selected')),
+    !loose && n === 1 ? h('button', { class: 'ghost small', onclick: renameSelected }, t('Rename')) : null,
+    h('button', { class: 'ghost small', onclick: () => moveSelected() }, t('Move to…')),
+    !loose && n === 1 ? h('button', { class: 'ghost small', onclick: duplicateSelected }, t('Duplicate')) : null,
+    !loose ? h('button', { class: 'ghost small danger', onclick: trashSelected }, t('Trash')) : null,
+    h('button', { class: 'ghost small', onclick: () => { state.selected.clear(); render(); } }, t('Clear')));
+}
+
+function artworkView(art) {
+  const c = art.counts;
+  const summary = !art.files.length ? t('Empty. Drop your sketches, layers and finals here.')
+    : [
+      c.new ? tn(c.new, '1 not sealed', '{n} not sealed') : null,
+      c.pending ? tn(c.pending, '1 waiting for Bitcoin', '{n} waiting for Bitcoin') : null,
+      c.sealed ? tn(c.sealed, '1 anchored in Bitcoin', '{n} anchored in Bitcoin') : null,
+    ].filter(Boolean).join(' · ');
+  const hasStages = art.trail.stages.length > 0;
+  return h('section', { class: 'main' },
+    h('div', { class: 'art-head' },
+      h('div', {},
+        h('h1', {}, art.name === V.INBOX_DIR ? '📥 ' + t('Inbox') : art.name),
+        h('p', { class: 'summary' }, summary)),
+      h('div', { class: 'art-actions' },
+        h('button', { class: 'ghost small', onclick: pickFiles }, '＋ ' + t('Add files')),
+        h('button', { class: 'ghost small', onclick: editNotes }, t('Notes')),
+        hasStages ? h('button', { class: 'ghost small', onclick: () => makeImage('card') }, '🍀 ' + t('Clover Card')) : null,
+        hasStages ? h('button', { class: 'ghost small', onclick: () => makeImage('strip') }, t('Process strip')) : null,
+        h('button', { class: 'ghost small', onclick: renameArtwork }, t('Rename')),
+        h('button', { class: 'ghost small danger', onclick: trashArtwork }, t('Trash')))),
+    art.missing.length ? h('div', { class: 'notice warn' },
+      h('strong', {}, tn(art.missing.length, '1 sealed file is missing from this folder.', '{n} sealed files are missing from this folder.')), ' ',
+      t('A proof is useless without its original. Put it back from your backup: Cloverprint will recognise it.'),
+      h('ul', {}, art.missing.map((s) => h('li', {}, s.name)))) : null,
+    selectionBar(),
+    art.files.length
+      ? h('div', { class: 'grid', role: 'listbox', 'aria-multiselectable': 'true' }, art.files.map((f, i) => tile(art, f, i)))
+      : h('div', { class: 'empty-drop' }, '⬇ ' + t('Drop files here, or use Add files.')));
+}
+
+function looseView() {
+  return h('section', { class: 'main' },
+    h('div', { class: 'art-head' }, h('div', {},
+      h('h1', {}, t('Unsorted files')),
+      h('p', { class: 'summary' }, t('These files sit in the vault folder itself. Every artwork needs its own folder: move them into one to seal them.')))),
+    selectionBar(),
+    h('div', { class: 'grid' }, state.scan.loose.map((f, i) => tile(null, f, i))));
+}
+
+function trashView() {
+  return h('section', { class: 'main' },
+    h('div', { class: 'art-head' }, h('div', {},
+      h('h1', {}, '🗑 ' + t('Trash')),
+      h('p', { class: 'summary' }, t('Files here are kept in a .trash folder inside your vault. Restore them, or delete them for good.')))),
+    state.trash.length ? h('div', { class: 'trash-list' }, state.trash.map((x) => h('div', { class: 'trash-row' },
+      h('span', { class: 'trash-name' }, (x.kind === 'directory' ? '📁 ' : '') + x.name),
+      h('span', { class: 'muted' }, t('from {a}', { a: x.artwork })),
+      h('button', { class: 'ghost small', onclick: () => run(() => V.restoreFromTrash(state.root, x.artwork, x.name), t('Restored.')) }, t('Restore')),
+      h('button', {
+        class: 'ghost small danger',
+        onclick: async () => {
+          const ok = await confirmBox({ title: t('Delete "{name}" forever?', { name: x.name }), body: t('If it was sealed, its proof becomes useless. This can\'t be undone.'), okText: t('Delete forever'), danger: true });
+          if (ok) run(() => V.deleteForever(state.root, x.artwork, x.name));
+        },
+      }, t('Delete forever')))))
+      : h('p', { class: 'muted pad' }, t('The trash is empty.')));
+}
+
+let previewUrl = null;
+function detailPanel() {
+  const art = currentArt();
+  if (!art || state.selected.size !== 1) return null;
+  const f = art.files.find((x) => x.name === [...state.selected][0]);
+  if (!f) return null;
+  const st = f.stage;
+  const versions = art.trail.stages.filter((s) => s.name === f.name).reverse();
+  const preview = h('div', { class: 'preview' }, h('span', { class: 'ext big' }, ext(f.name).toUpperCase()));
+  f.handle.getFile().then(previewOf).then((p) => {
+    if (p.kind === 'none') return;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(p.blob);
+    preview.replaceChildren(p.kind === 'image'
+      ? h('img', { src: previewUrl, alt: f.name })
+      : h('video', { src: previewUrl, controls: true, muted: true }));
+  });
+  let what;
+  if (f.status === 'new') what = t('Not sealed yet. Press Seal to give it a public date.');
+  else if (f.status === 'changed') what = t('Changed since its last seal. Seal it to add a new stage; the old one stays in the trail.');
+  else if (f.status === 'pending') what = t('Sealed {d}. Waiting for Bitcoin, which usually takes a few hours.', { d: fmtDate(st.sealedAt) });
+  else what = t('Proven to exist by {d}, in Bitcoin block #{b}.', { d: fmtDate(st.bitcoin.time), b: st.bitcoin.height });
+  return h('aside', { class: 'detail' },
+    preview,
+    h('h2', { title: f.name }, f.name),
+    h('p', { class: 'muted' }, `${fmtSize(f.size)} · ${t('modified {d}', { d: fmtDate(f.modified) })}`),
+    h('p', { class: `status-line ${f.status}` }, what),
+    st ? [
+      h('div', { class: 'fp' },
+        h('span', { class: 'muted' }, t('Fingerprint')),
+        h('code', {}, st.sha256),
+        h('button', { class: 'ghost small', onclick: () => navigator.clipboard.writeText(st.sha256).then(() => toast(t('Copied.'), 'ok')) }, t('Copy'))),
+      h('div', { class: 'detail-actions' },
+        h('button', { class: 'ghost small', onclick: () => downloadProof(art, f) }, t('Download proof (.ots)')),
+        h('a', { class: 'ghost small button', href: VERIFY_URL, target: '_blank', rel: 'noopener' }, t('Check in Ask Carmen'))),
+    ] : null,
+    versions.length > 1 ? h('div', { class: 'versions' },
+      h('h3', {}, tn(versions.length, '1 version', '{n} versions')),
+      versions.map((s) => h('div', { class: 'version' },
+        h('code', {}, s.sha256.slice(0, 10)),
+        h('span', {}, fmtDate(s.sealedAt)),
+        h('span', { class: 'muted' }, s.state === 'confirmed' ? `₿ #${s.bitcoin.height}` : t('waiting'))))) : null);
+}
+
+function vaultScreen(app) {
+  let main;
+  if (!state.view) {
+    main = h('section', { class: 'main' }, h('div', { class: 'empty-vault' },
+      h('h1', {}, t('Your vault is empty')),
+      h('p', {}, t('Make one artwork per piece. Put its sketches, layer files, time-lapses and finals inside.')),
+      h('button', { class: 'primary', onclick: newArtwork }, '＋ ' + t('New artwork'))));
+  } else if (state.view === '#loose') main = looseView();
+  else if (state.view === '#trash') main = trashView();
+  else main = artworkView(currentArt());
+
+  const body = h('div', { class: 'body' }, sidebar(), main, detailPanel());
+  body.addEventListener('dragover', (e) => {
+    if (e.dataTransfer.types.includes('Files') && currentArt()) { e.preventDefault(); body.classList.add('dropping'); }
+  });
+  body.addEventListener('dragleave', (e) => { if (e.target === body || !body.contains(e.relatedTarget)) body.classList.remove('dropping'); });
+  body.addEventListener('drop', (e) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault(); body.classList.remove('dropping');
+    const files = [...e.dataTransfer.items].filter((i) => i.kind === 'file' && (!i.webkitGetAsEntry || i.webkitGetAsEntry()?.isFile)).map((i) => i.getAsFile());
+    const skipped = e.dataTransfer.items.length - files.length;
+    if (skipped) toast(t('Folders can\'t be dropped in yet: add their files instead.'), 'info');
+    addFiles(files);
+  });
+  app.replaceChildren(...[topbar(), body, state.busy ? busyBox() : null].filter(Boolean));
+}
+
+function render() {
+  const app = $('#app');
+  document.documentElement.lang = getLang();
+  if (!state.root) renderWelcome(app);
+  else vaultScreen(app);
+}
+
+// ---------- keyboard ----------
+
+addEventListener('keydown', (e) => {
+  if (!state.root || e.target.closest('input, textarea, .modal')) return;
+  const files = currentFiles();
+  if (e.key === 'Delete' && state.selected.size) { e.preventDefault(); trashSelected(); }
+  else if (e.key === 'F2' && state.selected.size === 1 && state.view !== '#loose') { e.preventDefault(); renameSelected(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && files.length) { e.preventDefault(); state.selected = new Set(files.map((f) => f.name)); render(); }
+  else if (e.key === 'Escape' && state.selected.size) { state.selected.clear(); render(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && totalNew()) { e.preventDefault(); sealAll(); }
+});
+
+// Notice changes made in other apps when she comes back to this tab.
+addEventListener('focus', () => { if (state.root && !state.busy) rescan(); });
+addEventListener('online', () => checkConfirmations({ quiet: true }));
+setInterval(() => checkConfirmations({ quiet: true }), 10 * 60 * 1000);
+
+// Test hook for tools/smoke.mjs: a folder picker can't be clicked headless,
+// so local runs with ?opfs open the browser's private storage as the vault.
+if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('opfs')) {
+  window.__cp = { openOpfs: async () => openVault(await navigator.storage.getDirectory()), state };
+}
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('../sw.js').catch(() => { /* offline support is a bonus */ });
+}
+
+render();

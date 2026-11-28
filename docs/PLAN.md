@@ -39,17 +39,17 @@ The trail is keyed by **fingerprint, not path**. Renames and moves are recorded 
 ## Phases
 
 ### v1: the core loop
-- [ ] Open a folder as a vault (File System Access API: desktop Chrome/Edge, ChromeOS)
-- [ ] Sidebar tree + thumbnail grid + preview (images, video; embedded previews from `.procreate`, `.kra`, `.psd` where present)
-- [ ] File actions: new artwork, drag in, rename, move, duplicate, delete to `.trash/`, multi-select
-- [ ] "Seal what's new": chunked SHA-256 (large time-lapses), batch stamp, write `.ots` + `trail.json`
-- [ ] Upgrade pending stamps to Bitcoin-confirmed on later opens
-- [ ] Status per artwork: sealed / N new / original missing / waiting for confirmation
-- [ ] Clover Card + process strip
-- [ ] Ask Carmen check page (proof in the URL fragment, no server)
-- [ ] Phone inbox mode (no folder access on iOS/Firefox): seal, save proofs next to the file
-- [ ] Installable (PWA), works offline, queues stamps until online
-- [ ] English + Spanish
+- [x] Open a folder as a vault (File System Access API: desktop Chrome/Edge, ChromeOS), with recent vaults remembered
+- [x] Sidebar + thumbnail grid + preview (images, video; embedded previews from `.procreate`, `.kra`, `.ora`). PSD previews still to do
+- [x] File actions: new artwork, add/drag in, rename, move (drag onto an artwork too), duplicate, trash + restore, multi-select, right-click menu, keyboard (Del, F2, Ctrl+A, Ctrl+S)
+- [x] "Seal what's new": chunked SHA-256, one calendar round for the whole vault, `.ots` + `trail.json`; each stage commits to the one before
+- [x] Upgrade pending stamps and check Bitcoin against two block explorers (on open, every 10 min, and on demand)
+- [x] Status per artwork and file: not sealed / changed / waiting / Bitcoin ✓ / missing
+- [x] Clover Card + process strip (saved into `cloverprint/` and downloaded)
+- [x] Ask Carmen: drop files or a whole artwork folder; verdicts, trail order and stage links. Proof-in-a-link (QR) still to do
+- [x] Quick seal for browsers without folder access (downloads one `.ots` per file). Merging those into a vault later is still to do
+- [x] Installable (manifest + service worker), works offline for everything except stamping
+- [x] English + Spanish (vault error messages are still English only)
 
 ### v2: toggles
 - [ ] Compare two stages, timeline scrubber
@@ -65,7 +65,12 @@ The trail is keyed by **fingerprint, not path**. Renames and moves are recorded 
 - Krita / GIMP plugins
 - Community-run calendar servers
 
+## Decided
+
+- **OpenTimestamps code:** our own module (`lib/ots.js`), zero dependencies, tested against the official Python library. See [TESTING.md](TESTING.md).
+- **Calendars:** alice + bob (opentimestamps.org) and finney (eternitywall). Catallaxy sends no CORS header, so browsers can't use it.
+
 ## Open decisions
 
-- **OpenTimestamps code.** The official `javascript-opentimestamps` (v0.4.5, LGPL-3.0) ships no browser build and pulls old dependencies (`web3` 0.18, `request`, `bitcore-lib` 0.13). Leaning towards a small in-house module: stamping is one POST of the digest to each calendar, plus writing the documented `.ots` format. Verification parses the proof ops and checks the block header. Its output must pass the official `ots verify`, tested in CI.
-- **Moving files on disk.** `FileSystemHandle.move()` needs testing on real setups. The fallback is copy-then-delete.
+- **Moving files on disk.** Native `move()` is used when the browser allows it, with copy-then-delete as the fallback. Still needs testing on a real Windows folder with big files.
+- **Trailer:** see [TRAILER.md](TRAILER.md). **npm:** see [NPM.md](NPM.md).

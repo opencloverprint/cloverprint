@@ -1,0 +1,13 @@
+{
+  "name": "Cloverprint",
+  "short_name": "Cloverprint",
+  "description": "Turn your drawing process into evidence.",
+  "start_url": "app/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#2f8f4e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
