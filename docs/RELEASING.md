@@ -1,0 +1,20 @@
+# Releasing
+
+1. Bump `version` in `package.json`.
+2. Run the checks: `npm.cmd test`, `node tools/smoke.mjs`, `node tools/strings.mjs es`.
+3. `node tools/release.mjs` builds `dist/release-<version>/`:
+   - `cloverprint-<version>.zip`: `Cloverprint.html`, `Ask-Carmen.html`, `README.txt`, `LICENSE.txt`. Every module, the CSS and the logo are inlined, and each page's security policy pins its inline script and style by hash.
+   - `SHA256SUMS.txt`: the zip and every file inside it.
+   - `cloverprint-<version>.zip.ots`: the zip, timestamped on the public calendars.
+4. `node tools/test-offline.mjs` opens the build from `file://` and verifies a real Bitcoin proof with it.
+5. Commit, tag `v<version>`, push, then publish:
+
+```bash
+gh release create v<version> dist/release-<version>/* --title "Cloverprint <version>" --notes-file <notes>
+```
+
+The zip is deterministic: the same code gives the same bytes, so anyone can rebuild it and compare checksums.
+
+## Reference screenshots
+
+`node tools/screens.mjs` captures the real app with the "Moth Queen" sample vault. The vault lives in `scratch/screens-profile` and its seals are real, so rerunning it a few hours after the first run shows them confirmed in Bitcoin. Nothing is faked. `--reset` starts the vault over, which means new seals.

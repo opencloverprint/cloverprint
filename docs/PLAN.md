@@ -51,6 +51,12 @@ The trail is keyed by **fingerprint, not path**. Renames and moves are recorded 
 - [x] Installable (manifest + service worker), works offline for everything except stamping
 - [x] English + Spanish (vault error messages are still English only)
 
+### v0.1.0 release (2026-11-28)
+- [x] Logo: a four-leaf clover made of fingerprint ridges (`tools/logo.mjs` generates every variant)
+- [x] Website at the repo root: scroll-driven rewind, live in-page fingerprint lab, one-pixel demo, travel diagram, trail chain, screenshot gallery, honest does/doesn't, FAQ; English + Spanish; `connect-src 'none'`
+- [x] Reference screenshots of the real app with real seals (`tools/screens.mjs`). Recapture once the seals confirm in Bitcoin
+- [x] Offline zip: two self-contained pages, deterministic zip, SHA256SUMS, and the zip timestamped with Cloverprint itself
+
 ### v2: toggles
 - [ ] Compare two stages, timeline scrubber
 - [ ] Tags + search, `notes.md` editor

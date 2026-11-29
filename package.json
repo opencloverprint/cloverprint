@@ -7,5 +7,6 @@
     "test": "node --test test/sha256.test.js test/ots.test.js test/trail.test.js",
     "smoke": "node tools/smoke.mjs",
     "strings": "node tools/strings.mjs es"
-  }
+  },
+  "version": "0.1.0"
 }

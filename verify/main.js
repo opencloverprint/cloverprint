@@ -5,7 +5,7 @@ import * as ots from '../lib/ots.js';
 import { sha256Blob, toHex, fromHex } from '../lib/sha256.js';
 import { thumbnailUrl } from '../lib/preview.js';
 import { t, tn, getLang, setLang } from '../lib/i18n.js';
-import { h, $, toast, download, fmtDate, fmtSize } from '../lib/dom.js';
+import { h, $, brand, download, fmtDate, fmtSize } from '../lib/dom.js';
 
 const APP_URL = new URL('../app/', location.href).href;
 let results = null; // { items, trail, chain }
@@ -120,6 +120,9 @@ async function check(list) {
       return { stage: st, item, link };
     });
   }
+  const order = new Map((trail?.stages || []).map((s, i) => [s.sha256, i]));
+  const key = (x) => (order.has(x.sha) ? order.get(x.sha) : 1e6);
+  items.sort((a, b) => key(a) - key(b) || String(a.art?.path || a.proofName).localeCompare(String(b.art?.path || b.proofName)));
   busy = null;
   results = { items, trail, chain };
   render();
@@ -218,7 +221,7 @@ function render() {
   document.documentElement.lang = getLang();
   $('#app').replaceChildren(h('main', { class: 'carmen' },
     h('header', { class: 'carmen-head' },
-      h('div', { class: 'brand' }, '🍀 Cloverprint'),
+      brand('../'),
       h('div', { class: 'spacer' }),
       h('a', { href: APP_URL, class: 'ghost small button' }, t('Open the app')),
       langToggle()),

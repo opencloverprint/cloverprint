@@ -6,7 +6,7 @@ import { thumbnailUrl, previewOf, kindOf, ext } from '../lib/preview.js';
 import { makeCard, makeStrip } from '../lib/card.js';
 import { t, tn, getLang, setLang } from '../lib/i18n.js';
 import {
-  h, $, ask, confirmBox, choose, editText, toast, download, fmtDate, fmtSize,
+  h, $, brand, ask, confirmBox, choose, editText, toast, download, fmtDate, fmtSize,
 } from '../lib/dom.js';
 
 const VERIFY_URL = new URL('../verify/', location.href).href;
@@ -357,7 +357,7 @@ async function renderWelcome(app) {
   const recents = canOpenFolders ? await recentVaults() : [];
   app.replaceChildren(h('main', { class: 'welcome' },
     h('div', { class: 'welcome-card' },
-      h('div', { class: 'brand' }, '🍀 Cloverprint'),
+      brand('../'),
       h('h1', {}, t('Turn your drawing process into evidence.')),
       h('p', { class: 'lede' }, t('Seal your sketches, drafts and finals with a public date. If someone steals your art, you can show every stage, sealed before the finished piece existed.')),
       canOpenFolders
@@ -427,7 +427,7 @@ function sidebar() {
 function topbar() {
   const n = totalNew(), p = totalPending();
   return h('header', { class: 'topbar' },
-    h('div', { class: 'brand' }, '🍀 Cloverprint'),
+    brand('../'),
     h('div', { class: 'vault-name', title: t('Your vault folder') }, '📁 ' + state.root.name),
     h('div', { class: 'spacer' }),
     p ? h('button', { class: 'ghost small', onclick: () => checkConfirmations(), disabled: state.checking },
@@ -532,7 +532,7 @@ function artworkView(art) {
       h('div', { class: 'art-actions' },
         h('button', { class: 'ghost small', onclick: pickFiles }, '＋ ' + t('Add files')),
         h('button', { class: 'ghost small', onclick: editNotes }, t('Notes')),
-        hasStages ? h('button', { class: 'ghost small', onclick: () => makeImage('card') }, '🍀 ' + t('Clover Card')) : null,
+        hasStages ? h('button', { class: 'ghost small', onclick: () => makeImage('card') }, t('Clover Card')) : null,
         hasStages ? h('button', { class: 'ghost small', onclick: () => makeImage('strip') }, t('Process strip')) : null,
         h('button', { class: 'ghost small', onclick: renameArtwork }, t('Rename')),
         h('button', { class: 'ghost small danger', onclick: trashArtwork }, t('Trash')))),

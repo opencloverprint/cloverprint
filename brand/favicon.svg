@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" >
+<title>Cloverprint</title>
+<defs><clipPath id="clover"><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(45)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(135)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(225)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(315)" /></clipPath></defs>
+  <path d="M264 260 C296 340 326 400 384 446" fill="none" stroke="#1f6b39" stroke-width="22" stroke-linecap="round"/>
+  <g clip-path="url(#clover)">
+    <rect width="512" height="512" fill="#2f8f4e"/>
+    <ellipse cx="261.2" cy="240.9" rx="44.0" ry="39.6" transform="rotate(-14 261.2 240.9)" fill="none" stroke="#f6f1e7" stroke-width="18" stroke-linecap="round" stroke-dasharray="251.6 11.2" stroke-dashoffset="100.0"/><ellipse cx="260.4" cy="241.8" rx="88.0" ry="79.2" transform="rotate(-14 260.4 241.8)" fill="none" stroke="#f6f1e7" stroke-width="18" stroke-linecap="round" stroke-dasharray="513.2 12.4" stroke-dashoffset="400.1"/><ellipse cx="259.6" cy="242.7" rx="132.0" ry="118.8" transform="rotate(-14 259.6 242.7)" fill="none" stroke="#f6f1e7" stroke-width="18" stroke-linecap="round" stroke-dasharray="774.9 13.6" stroke-dashoffset="111.7"/><ellipse cx="258.8" cy="243.6" rx="176.0" ry="158.4" transform="rotate(-14 258.8 243.6)" fill="none" stroke="#f6f1e7" stroke-width="18" stroke-linecap="round" stroke-dasharray="1036.5 14.8" stroke-dashoffset="549.0"/>
+  </g>
+  <path d="M256 10 V490 M16 250 H496" stroke="#f6f1e7" stroke-width="20"/>
+</svg>

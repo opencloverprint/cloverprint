@@ -1,15 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#f6f1e7"/>
-  <g fill="#2f8f4e">
-    <circle cx="196" cy="196" r="92"/>
-    <circle cx="316" cy="196" r="92"/>
-    <circle cx="196" cy="316" r="92"/>
-    <circle cx="316" cy="316" r="92"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" >
+<title>Cloverprint</title>
+<rect width="512" height="512" rx="116" fill="#f6f1e7"/>
+<g transform="translate(26 18) scale(.9)"><defs><clipPath id="clover"><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(45)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(135)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(225)" /><path d="M0 0 C-20 -24 -98 -56 -98 -118 C-98 -162 -60 -186 -30 -172 C-14 -164 -4 -150 0 -136 C4 -150 14 -164 30 -172 C60 -186 98 -162 98 -118 C98 -56 20 -24 0 0 Z" transform="translate(256 250) rotate(315)" /></clipPath></defs>
+  <path d="M264 260 C296 340 326 400 384 446" fill="none" stroke="#1f6b39" stroke-width="22" stroke-linecap="round"/>
+  <g clip-path="url(#clover)">
+    <rect width="512" height="512" fill="#2f8f4e"/>
+    <ellipse cx="261.2" cy="240.9" rx="27.0" ry="24.3" transform="rotate(-14 261.2 240.9)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="150.1 11.2" stroke-dashoffset="61.4"/><ellipse cx="260.4" cy="241.8" rx="54.0" ry="48.6" transform="rotate(-14 260.4 241.8)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="310.2 12.4" stroke-dashoffset="245.5"/><ellipse cx="259.6" cy="242.7" rx="81.0" ry="72.9" transform="rotate(-14 259.6 242.7)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="470.2 13.6" stroke-dashoffset="68.5"/><ellipse cx="258.8" cy="243.6" rx="108.0" ry="97.2" transform="rotate(-14 258.8 243.6)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="630.3 14.8" stroke-dashoffset="336.9"/><ellipse cx="258.0" cy="244.5" rx="135.0" ry="121.5" transform="rotate(-14 258.0 244.5)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="790.4 16.0" stroke-dashoffset="728.0"/><ellipse cx="257.2" cy="245.4" rx="162.0" ry="145.8" transform="rotate(-14 257.2 245.4)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="950.5 17.2" stroke-dashoffset="274.2"/><ellipse cx="256.4" cy="246.3" rx="189.0" ry="170.1" transform="rotate(-14 256.4 246.3)" fill="none" stroke="#f6f1e7" stroke-width="11" stroke-linecap="round" stroke-dasharray="1110.5 18.4" stroke-dashoffset="749.5"/>
   </g>
-  <path d="M256 300 C 262 360, 290 400, 330 430" stroke="#23703c" stroke-width="26" fill="none" stroke-linecap="round"/>
-  <g fill="none" stroke="#e3f1e6" stroke-width="10" stroke-linecap="round" opacity=".9">
-    <path d="M190 196 a40 40 0 0 1 80 0"/>
-    <path d="M176 196 a54 54 0 0 1 108 0"/>
-    <path d="M204 196 a26 26 0 0 1 52 0"/>
-  </g>
+  <path d="M256 10 V490 M16 250 H496" stroke="#f6f1e7" stroke-width="13"/></g>
 </svg>

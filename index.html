@@ -1,5 +1,318 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Cloverprint</title>
-<meta http-equiv="refresh" content="0; url=app/">
-<a href="app/">Open Cloverprint</a>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- This page sends nothing anywhere: connect-src 'none'. Check it yourself. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cloverprint: turn your drawing process into evidence</title>
+<meta name="description" content="Free, open-source proof of authorship for artists. Seal every sketch, layer and draft with a public date. Your art never leaves your device.">
+<meta property="og:title" content="Cloverprint: they have the final. You have everything before it.">
+<meta property="og:description" content="Free, open-source proof of authorship for artists. Your art never leaves your device.">
+<meta property="og:image" content="https://opencloverprint.github.io/cloverprint/brand/social.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f1e7">
+<link rel="stylesheet" href="site/site.css">
+<script type="module" src="site/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
+
+<header class="nav" id="top">
+  <a class="nav-brand" href="#top"><img src="brand/logo-mark.svg" alt="" width="30" height="30"><span>Cloverprint</span></a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#how" data-t="nav.how">How it works</a>
+    <a href="#lab" data-t="nav.lab">Try it</a>
+    <a href="#honest" data-t="nav.honest">The honest part</a>
+    <a href="#faq" data-t="nav.faq">FAQ</a>
+  </nav>
+  <div class="nav-actions">
+    <button class="lang" type="button" id="lang" aria-label="Español / English">ES</button>
+    <a class="btn btn-small" href="app/" data-t="nav.open">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow" data-t="hero.eyebrow">Free · open source · made for artists</p>
+    <h1><span data-t="hero.h1a">They have the final.</span><br><em data-t="hero.h1b">You have everything before it.</em></h1>
+    <p class="lede" data-t="hero.lede">Cloverprint seals every sketch, layer and draft with a public date. If someone steals your art, you can show the whole process, each stage sealed before the finished piece existed.</p>
+    <div class="cta">
+      <a class="btn btn-big" href="app/" data-t="hero.open">Open Cloverprint</a>
+      <a class="btn btn-ghost" href="https://github.com/opencloverprint/cloverprint/releases/latest" data-t="hero.download">Download for offline</a>
+    </div>
+    <ul class="trust">
+      <li data-t="hero.t1">No account</li>
+      <li data-t="hero.t2">Your art is never uploaded</li>
+      <li data-t="hero.t3">No AI, anywhere</li>
+    </ul>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="fan" id="fan"></div>
+    <div class="hero-chip chip-a"><span class="dot ok"></span><span data-t="hero.chip1">Sealed · 6 stages</span></div>
+    <div class="hero-chip chip-b"><span class="dot btc"></span><span data-t="hero.chip2">Anchored in Bitcoin</span></div>
+  </div>
+</section>
+
+<!-- ============ REWIND ============ -->
+<section class="rewind" id="rewind" aria-label="The process, rewound">
+  <div class="rewind-sticky">
+    <div class="rewind-copy">
+      <p class="eyebrow" data-t="rw.eyebrow">Scroll to rewind</p>
+      <h2 class="rewind-title" id="rw-title">This is what a thief has.</h2>
+      <p class="rewind-sub" id="rw-sub">One finished file. Nothing before it.</p>
+      <ol class="timeline" id="timeline"></ol>
+    </div>
+    <figure class="rewind-frame">
+      <div class="stack" id="stack"></div>
+      <figcaption class="stamp" id="stamp">
+        <span class="stamp-stage" id="stamp-stage"></span>
+        <span class="stamp-date" id="stamp-date"></span>
+        <code class="stamp-fp" id="stamp-fp"></code>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ HOW ============ -->
+<section class="how" id="how">
+  <div class="section-head">
+    <p class="eyebrow" data-t="how.eyebrow">How it works</p>
+    <h2 data-t="how.h2">Three steps. No account, no wallet, no upload.</h2>
+  </div>
+  <div class="steps">
+    <article class="step reveal">
+      <div class="step-visual step-folder" aria-hidden="true">
+        <div class="mini-file f1"></div><div class="mini-file f2"></div><div class="mini-file f3"></div>
+      </div>
+      <span class="step-n">1</span>
+      <h3 data-t="how.s1h">Open your art folder</h3>
+      <p data-t="how.s1p">Any folder on your computer. Each subfolder is one artwork: drop in thumbnails, sketches, .procreate, .psd and .kra files, time-lapses and finals.</p>
+    </article>
+    <article class="step reveal">
+      <div class="step-visual step-seal" aria-hidden="true">
+        <code class="scramble" data-scramble>3f9a 77c2 e01b 5d48</code>
+        <div class="seal-ring"></div>
+      </div>
+      <span class="step-n">2</span>
+      <h3 data-t="how.s2h">Press Seal</h3>
+      <p data-t="how.s2p">Your device takes a fingerprint of every new file and stamps it with a public date. Within a few hours each stamp is anchored in Bitcoin, used purely as a clock nobody can turn back.</p>
+    </article>
+    <article class="step reveal">
+      <div class="step-visual step-check" aria-hidden="true">
+        <div class="check-badge">✓</div>
+      </div>
+      <span class="step-n">3</span>
+      <h3 data-t="how.s3h">Anyone can check</h3>
+      <p data-t="how.s3p">Send the folder to a client, a platform or a lawyer. Ask Carmen, our check page, tells them in plain words when each stage existed, without trusting us.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ LAB ============ -->
+<section class="lab" id="lab">
+  <div class="section-head">
+    <p class="eyebrow" data-t="lab.eyebrow">Try it right here</p>
+    <h2 data-t="lab.h2">A fingerprint is tiny, unique, and can't be turned back into your art.</h2>
+    <p class="section-lede" data-t="lab.lede">Drop any file below. This page computes its SHA-256 fingerprint on your device. It can't send it anywhere: its security policy blocks every network request.</p>
+  </div>
+  <div class="lab-grid">
+    <div class="lab-drop reveal" id="lab-drop" tabindex="0" role="button" aria-label="Choose a file to fingerprint">
+      <input type="file" id="lab-file" hidden>
+      <div class="lab-drop-inner">
+        <img src="brand/logo-mark.svg" alt="" width="56" height="56">
+        <p class="lab-drop-title" data-t="lab.drop">Drop a file, or click to choose</p>
+        <p class="lab-drop-sub" id="lab-name" data-t="lab.dropsub">Any size. It never leaves this tab.</p>
+      </div>
+      <div class="lab-out">
+        <span class="lab-label" data-t="lab.fp">Fingerprint (SHA-256)</span>
+        <code id="lab-hash" class="lab-hash">· · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·</code>
+        <div class="lab-bar"><div id="lab-bar"></div></div>
+      </div>
+    </div>
+    <div class="pixel reveal">
+      <div class="pixel-pair">
+        <figure><canvas id="px-a" width="160" height="160"></canvas><figcaption data-t="lab.orig">Original</figcaption></figure>
+        <figure><canvas id="px-b" width="160" height="160"></canvas><figcaption data-t="lab.one">One pixel changed</figcaption></figure>
+      </div>
+      <div class="pixel-hashes">
+        <code id="px-ha"></code>
+        <code id="px-hb"></code>
+      </div>
+      <p class="pixel-note" data-t="lab.note">Change one pixel and the fingerprint changes completely. That's why a seal proves this exact file, byte for byte.</p>
+      <button class="btn btn-ghost btn-small" id="px-again" type="button" data-t="lab.again">Change a different pixel</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRAVEL ============ -->
+<section class="travel" id="travel">
+  <div class="section-head">
+    <p class="eyebrow" data-t="tr.eyebrow">Your art stays home</p>
+    <h2 data-t="tr.h2">Only the fingerprint travels.</h2>
+  </div>
+  <div class="travel-diagram reveal" id="travel-diagram">
+    <svg viewBox="0 0 1000 300" role="img" aria-labelledby="travel-desc">
+      <desc id="travel-desc">Your device keeps the art. Only a fingerprint goes to the public timestamp servers, which anchor it in a Bitcoin block.</desc>
+      <defs>
+        <linearGradient id="wire" x1="0" x2="1"><stop offset="0" stop-color="#2f8f4e" stop-opacity=".2"/><stop offset="1" stop-color="#2f8f4e" stop-opacity=".7"/></linearGradient>
+      </defs>
+      <path id="route" d="M220 150 C330 150 360 150 460 150 S640 150 760 150" fill="none" stroke="url(#wire)" stroke-width="3" stroke-dasharray="6 8"/>
+      <g class="node node-device">
+        <rect x="40" y="70" width="180" height="160" rx="18"/>
+        <image x="70" y="88" width="120" height="100" preserveAspectRatio="xMidYMid slice" id="travel-art"/>
+        <text x="130" y="214" text-anchor="middle" class="node-label" data-t="tr.device">Your device</text>
+      </g>
+      <g class="node node-cal">
+        <rect x="460" y="90" width="150" height="120" rx="18"/>
+        <g class="clock" transform="translate(535 132)"><circle r="22"/><path d="M0 -12 V0 L9 6"/></g>
+        <text x="535" y="178" text-anchor="middle" class="node-label" data-t="tr.cal">Timestamp servers</text>
+      </g>
+      <g class="node node-btc">
+        <rect x="760" y="70" width="200" height="160" rx="18"/>
+        <g class="blocks"><rect x="790" y="100" width="40" height="40" rx="6"/><rect x="840" y="100" width="40" height="40" rx="6"/><rect x="890" y="100" width="40" height="40" rx="6" class="blk-new"/></g>
+        <text x="860" y="190" text-anchor="middle" class="node-label" data-t="tr.btc">Bitcoin, as a clock</text>
+      </g>
+      <g class="packet" id="packet"><rect x="-46" y="-15" width="92" height="30" rx="15"/><text x="0" y="5" text-anchor="middle">3f9a…5d48</text></g>
+    </svg>
+  </div>
+  <div class="travel-notes">
+    <div class="reveal"><h3 data-t="tr.n1h">What leaves</h3><p data-t="tr.n1p">A 64-character fingerprint, mixed with random noise first, so nobody can even tell which file it came from.</p></div>
+    <div class="reveal"><h3 data-t="tr.n2h">What stays</h3><p data-t="tr.n2p">Your art, your layers, your file names. Everything. Cloverprint has no server of its own.</p></div>
+    <div class="reveal"><h3 data-t="tr.n3h">Why Bitcoin</h3><p data-t="tr.n3p">Not money. Its blocks are a public clock that nobody, including us, can rewrite. You never need a wallet or a coin.</p></div>
+  </div>
+</section>
+
+<!-- ============ CHAIN ============ -->
+<section class="chain-sec" id="chain">
+  <div class="section-head">
+    <p class="eyebrow" data-t="ch.eyebrow">The trail</p>
+    <h2 data-t="ch.h2">Each stage carries the fingerprint of the one before.</h2>
+    <p class="section-lede" data-t="ch.lede">So the order of your process is sealed too. Nobody can slip a fake "earlier sketch" into your trail, and nobody can backdate one into theirs.</p>
+  </div>
+  <div class="chain" id="chain-row"></div>
+</section>
+
+<!-- ============ SHOWCASE ============ -->
+<section class="showcase" id="showcase">
+  <div class="section-head">
+    <p class="eyebrow" data-t="sc.eyebrow">The app</p>
+    <h2 data-t="sc.h2">Your vault is just a folder. Cloverprint is a window onto it.</h2>
+    <p class="section-lede" data-t="sc.lede">Like Obsidian, but for your art: browse, rename, move and trash files, and your proofs follow along. Delete the app tomorrow and every proof is still sitting in your folders.</p>
+  </div>
+  <div class="tabs" role="tablist" id="shot-tabs">
+    <button role="tab" aria-selected="true" data-shot="app-vault" data-t="sc.t1">Your vault</button>
+    <button role="tab" aria-selected="false" data-shot="app-new-work" data-t="sc.t2">New work</button>
+    <button role="tab" aria-selected="false" data-shot="ask-carmen" data-t="sc.t3">Ask Carmen</button>
+    <button role="tab" aria-selected="false" data-shot="app-welcome" data-t="sc.t4">First visit</button>
+  </div>
+  <div class="browser reveal">
+    <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url" id="shot-url">opencloverprint.github.io/cloverprint/app/</div></div>
+    <img id="shot" src="site/screens/app-vault.webp" alt="The Cloverprint vault: six sealed stages of an artwork" width="1440" height="900" loading="lazy">
+  </div>
+  <div class="extras">
+    <figure class="reveal"><img src="docs/screens/clover-card.png" alt="A Clover Card: six dated stages of the artwork" loading="lazy" width="1080" height="1350"><figcaption data-t="sc.card">The Clover Card: post it next to your art.</figcaption></figure>
+    <div class="extras-copy reveal">
+      <h3 data-t="sc.vh">What's on disk</h3>
+<pre class="tree" id="tree" aria-label="Folder layout">My Art/
+  Moth Queen/
+    01 thumbnail.png
+    02 sketch.png
+    …
+    06 final.png
+    cloverprint/
+      trail.json
+      stamps/3f9a…5d48.ots
+      card.png</pre>
+      <p data-t="sc.vp">Cloverprint only ever writes inside the <code>cloverprint/</code> folders. Everything else changes only when you click. Deleted files go to a recoverable trash.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HONEST ============ -->
+<section class="honest" id="honest">
+  <div class="section-head">
+    <p class="eyebrow" data-t="ho.eyebrow">The honest part</p>
+    <h2 data-t="ho.h2">We won't promise what nothing can do.</h2>
+    <p class="section-lede" data-t="ho.lede">Tools that promise to "poison" AI or stop downloads let artists down when they stopped working. So here's exactly what Cloverprint is.</p>
+  </div>
+  <div class="columns">
+    <div class="col does reveal">
+      <h3 data-t="ho.does">What it does</h3>
+      <ul>
+        <li data-t="ho.d1">Proves this exact file existed by a certain date.</li>
+        <li data-t="ho.d2">Proves the order of your stages, sketch before final.</li>
+        <li data-t="ho.d3">Gives you evidence for takedowns and disputes.</li>
+        <li data-t="ho.d4">Keeps working even if this project disappears: proofs are a public standard.</li>
+      </ul>
+    </div>
+    <div class="col doesnt reveal">
+      <h3 data-t="ho.doesnt">What it doesn't</h3>
+      <ul>
+        <li data-t="ho.n1">It doesn't poison, block or detect AI. No tool reliably can.</li>
+        <li data-t="ho.n2">It doesn't stop downloads or screenshots. Nothing can.</li>
+        <li data-t="ho.n3">It isn't a copyright registration. Its weight in a dispute depends on your country.</li>
+        <li data-t="ho.n4">It can't help if you lose your originals. Keep backups.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CARMEN ============ -->
+<section class="carmen-sec">
+  <div class="carmen-card reveal">
+    <div>
+      <p class="eyebrow" data-t="ca.eyebrow">For clients, platforms and lawyers</p>
+      <h2 data-t="ca.h2">Ask Carmen.</h2>
+      <p data-t="ca.p">Someone sent you an artwork folder with its proofs? Drop it into Ask Carmen. It checks every stage against Bitcoin through two independent block explorers and explains the result in plain words. Nothing is uploaded.</p>
+      <a class="btn" href="verify/" data-t="ca.btn">Check a proof</a>
+    </div>
+    <img src="site/screens/ask-carmen.webp" alt="Ask Carmen showing the trail of an artwork" loading="lazy" width="1440" height="1100">
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="faq" id="faq">
+  <div class="section-head"><p class="eyebrow">FAQ</p><h2 data-t="faq.h2">Questions artists ask</h2></div>
+  <div class="faq-list">
+    <details><summary data-t="faq.q1">Is it really free?</summary><p data-t="faq.a1">Yes. No account, no subscription, no ads, no tracking. The public timestamp servers are free too. The code is open source (AGPL), so nobody can lock it up and sell it back to you.</p></details>
+    <details><summary data-t="faq.q2">Do I need crypto or a wallet?</summary><p data-t="faq.a2">No. Bitcoin is only used as a public clock, through the free OpenTimestamps service. You never buy, hold or touch any coin.</p></details>
+    <details><summary data-t="faq.q3">Does it work on iPad or my phone?</summary><p data-t="faq.a3">The full folder vault needs Chrome or Edge on a computer, or a Chromebook. On iPhone, iPad, Android and Firefox you can still seal files one by one: you get a proof file to keep next to each artwork.</p></details>
+    <details><summary data-t="faq.q4">What if Cloverprint disappears?</summary><p data-t="faq.a4">Your proofs keep working. They're standard OpenTimestamps files that anyone can check with the official tools, and they live in your own folders, not on our servers. We don't have servers.</p></details>
+    <details><summary data-t="faq.q5">Will this hold up in court?</summary><p data-t="faq.a5">It's strong, independent evidence of when each file existed, and the trail shows your process. But it isn't a copyright registration, and how much it counts depends on the country and the case. Use it alongside registration where that's available.</p></details>
+    <details><summary data-t="faq.q6">Does it stop AI from training on my art?</summary><p data-t="faq.a6">No, and we won't pretend otherwise. What it gives you is proof that you made the work first, which is what matters when someone claims it, sells it or copies it.</p></details>
+    <details><summary data-t="faq.q7">Is my art uploaded anywhere?</summary><p data-t="faq.a7">Never. Only a fingerprint leaves your device, mixed with random noise. A fingerprint can't be turned back into an image, and it can't even be matched to your file without the file itself.</p></details>
+  </div>
+</section>
+
+<!-- ============ GET ============ -->
+<section class="get" id="get">
+  <div class="section-head"><p class="eyebrow" data-t="get.eyebrow">Get Cloverprint</p><h2 data-t="get.h2">Use it in your browser, or keep a copy forever.</h2></div>
+  <div class="get-grid">
+    <a class="get-card reveal" href="app/"><span class="get-icon">↗</span><h3 data-t="get.c1h">Open in your browser</h3><p data-t="get.c1p">Works now in Chrome or Edge. Install it from the address bar to use it like an app, even offline.</p></a>
+    <a class="get-card reveal" href="https://github.com/opencloverprint/cloverprint/releases/latest"><span class="get-icon">⤓</span><h3 data-t="get.c2h">Download the offline zip</h3><p data-t="get.c2p">Two files that open with a double-click. The zip itself is timestamped, so you can check it's the real one.</p></a>
+    <a class="get-card reveal" href="https://github.com/opencloverprint/cloverprint"><span class="get-icon">{ }</span><h3 data-t="get.c3h">Read the code</h3><p data-t="get.c3p">Open source under AGPL-3.0. No dependencies, no trackers, no build step. Every line that touches your files is on GitHub.</p></a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><img src="brand/logo-mark.svg" alt="" width="40" height="40"><div><strong>Cloverprint</strong><p data-t="ft.tag">Made for artists who want proof, not promises.</p></div></div>
+  <div class="footer-links">
+    <a href="app/" data-t="ft.app">App</a>
+    <a href="verify/" data-t="ft.carmen">Ask Carmen</a>
+    <a href="https://github.com/opencloverprint/cloverprint">GitHub</a>
+    <a href="https://github.com/opencloverprint/cloverprint/blob/main/SECURITY.md" data-t="ft.sec">Security</a>
+  </div>
+  <p class="footer-fine" data-t="ft.fine">No cookies, no analytics, no trackers. The sample artwork and dates on this page are illustrations, drawn with code, not AI. AGPL-3.0.</p>
+</footer>
+</body>
+</html>

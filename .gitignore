@@ -4,3 +4,4 @@ Thumbs.db
 *.log
 # test vaults made while developing
 /scratch/
+dist/
