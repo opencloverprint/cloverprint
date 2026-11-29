@@ -1,6 +1,6 @@
 # Cloverprint trailer: plan
 
-Status: **plan only.** Nothing gets rendered until the storyboard frames are approved.
+Status: **plan only.** Three storylines are in [trailer/STORYLINES.md](trailer/STORYLINES.md); the picked one becomes `SPEC.md` and the storyboard. Nothing is rendered until the storyboard frames are approved.
 
 ## The one rule this trailer can't break
 
