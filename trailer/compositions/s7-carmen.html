@@ -4,15 +4,32 @@
   .title { position: absolute; font-family: 'EB Garamond', serif; font-weight: 600; font-size: 96px; letter-spacing: -0.01em; line-height: 1.05; margin: 0; text-wrap: balance; }
   .crop { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
   .crop img { position: absolute; max-width: none; }
-  .cursor { position: absolute; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
   .label { font-family: 'Inter', sans-serif; font-weight: 700; }
-#root { background: #f6f1e7; }</style>
+#root { background: #f6f1e7; }
+    #s7-ui { position: absolute; inset: 0; transform-origin: 50% 82%; }
+    .s7-row { position: absolute; left: 236px; width: 1440px; height: 54px; border-radius: 10px; background: rgba(47,143,78,.13); border-left: 6px solid #2f8f4e; opacity: 0; }</style>
   <div id="root" data-composition-id="s7-carmen" data-width="1920" data-height="1080">
-    <div class="crop" style="left:210px;top:34px;width:1500px;height:1013px">
+    <div id="s7-ui"><div id="s7-panel" class="crop" style="left:210px;top:34px;width:1500px;height:1013px;">
     <img src="assets/ui/carmen-waiting.png" style="width:3600px;height:2025px;left:-1050px;top:-750px" alt=""></div>
+    <div id="s7-r0" class="s7-row" style="top:231px"></div>
+    <div id="s7-r1" class="s7-row" style="top:281px"></div>
+    <div id="s7-r2" class="s7-row" style="top:333px"></div>
+    <div id="s7-r3" class="s7-row" style="top:383px"></div>
+    <div id="s7-r4" class="s7-row" style="top:433px"></div>
+    <div id="s7-r5" class="s7-row" style="top:483px"></div></div>
   </div>
   <script>
-    // Posed still for the storyboard; motion is added after approval.
-    window.__timelines["s7-carmen"] = gsap.timeline({ paused: true });
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s7-panel", { scale: 0.94 }, { scale: 1, duration: 0.5, ease: "power3.out" }, 0);
+    tl.fromTo("#s7-r0", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.90);
+    tl.fromTo("#s7-r1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.30);
+    tl.fromTo("#s7-r2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.70);
+    tl.fromTo("#s7-r3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.10);
+    tl.fromTo("#s7-r4", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.50);
+    tl.fromTo("#s7-r5", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.90);
+    // Then the camera moves to the verdict.
+    tl.to("#s7-ui", { scale: 1.35, y: -120, duration: 0.7, ease: "power2.inOut" }, 3.6);
+    window.__timelines["s7-carmen"] = tl;
   </script>
 </template>

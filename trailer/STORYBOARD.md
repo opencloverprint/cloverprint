@@ -9,7 +9,7 @@ audience: artists who have had work reposted, and the friends they share it with
 ## Frame 1: Someone posted your art (0-3.5s)
 
 - act: The theft
-- status: built
+- status: animated
 - src: compositions/s1-post.html
 - poster: 1.8
 - transition_in: cut
@@ -21,7 +21,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 2: They have the final (3.5-7s)
 
 - act: The theft
-- status: built
+- status: animated
 - src: compositions/s2-final.html
 - poster: 1.7
 - transition_in: push into the post's image
@@ -31,7 +31,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 3: You have everything before it (7-15s)
 
 - act: The rewind
-- status: built
+- status: animated
 - src: compositions/s3-rewind.html
 - poster: 3.0
 - transition_in: the final starts to un-draw in place
@@ -41,7 +41,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 4: Into the vault (15-17.5s)
 
 - act: The rewind
-- status: built
+- status: animated
 - src: compositions/s4-vault.html
 - poster: 1.5
 - transition_in: the thumbnail shrinks into a file tile
@@ -51,7 +51,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 5: Seal every stage (17.5-22.5s)
 
 - act: The proof
-- status: built
+- status: animated
 - src: compositions/s5-seal.html
 - poster: 2.5
 - transition_in: punch-in toward the Seal button
@@ -61,7 +61,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 6: Anchored in Bitcoin (22.5-26.5s)
 
 - act: The proof
-- status: built
+- status: animated
 - src: compositions/s6-chips.html
 - poster: 2.0
 - transition_in: punch-in on the chips
@@ -72,7 +72,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 7: Ask Carmen checks the trail (26.5-33s)
 
 - act: The proof
-- status: built
+- status: animated
 - src: compositions/s7-carmen.html
 - poster: 3.5
 - transition_in: the folder slides into Ask Carmen
@@ -83,7 +83,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 8: Proof, not promises (33-36s)
 
 - act: The claim
-- status: built
+- status: animated
 - src: compositions/s8-claim.html
 - poster: 1.5
 - transition_in: back to the artwork's sky
@@ -93,7 +93,7 @@ An invented, neutral feed post. No real platform's UI.
 ## Frame 9: Cloverprint (36-40s)
 
 - act: The claim
-- status: built
+- status: animated
 - src: compositions/s9-end.html
 - poster: 3.0
 - transition_in: the moon becomes the mark

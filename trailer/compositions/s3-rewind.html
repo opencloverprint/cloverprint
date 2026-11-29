@@ -4,23 +4,64 @@
   .title { position: absolute; font-family: 'EB Garamond', serif; font-weight: 600; font-size: 96px; letter-spacing: -0.01em; line-height: 1.05; margin: 0; text-wrap: balance; }
   .crop { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
   .crop img { position: absolute; max-width: none; }
-  .cursor { position: absolute; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
   .label { font-family: 'Inter', sans-serif; font-weight: 700; }
 #root { background: #161d3a; }
-      #s3-title { left: 120px; top: 300px; width: 900px; color: #9fd3ae; font-style: italic; }
-      #s3-card { position: absolute; left: 1110px; top: 70px; width: 752px; height: 940px; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
-      #s3-card img { width: 100%; height: 100%; object-fit: cover; }
-      #s3-stamp { position: absolute; left: 22px; right: 22px; bottom: 22px; background: rgba(18,23,51,.86); border-radius: 14px; padding: 18px 24px; display: flex; justify-content: space-between; color: #fff8e6; font-size: 32px; }
-      #s3-stamp b { color: #9fd3ae; }
-      #s3-dates { position: absolute; left: 120px; top: 640px; display: flex; gap: 26px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 30px; color: #6f75a3; }
-      #s3-dates .on { color: #fff8e6; }</style>
+    #s3-title { left: 120px; top: 300px; width: 900px; color: #9fd3ae; font-style: italic; }
+    #s3-card { position: absolute; left: 1110px; top: 70px; width: 752px; height: 940px; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
+    #s3-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .s3-stamp { position: absolute; left: 22px; right: 22px; bottom: 22px; background: rgba(18,23,51,.86); border-radius: 14px; padding: 18px 24px; display: flex; justify-content: space-between; color: #fff8e6; font-size: 32px; opacity: 0; }
+    .s3-stamp b { color: #9fd3ae; }
+    #s3-dates { position: absolute; left: 120px; top: 640px; display: flex; gap: 26px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 30px; color: #fff8e6; }</style>
   <div id="root" data-composition-id="s3-rewind" data-width="1920" data-height="1080">
     <h1 id="s3-title" class="title">You have everything before it</h1>
-      <div id="s3-dates"><span>2 Mar</span><span>4 Mar</span><span class="on">6 Mar</span><span class="on">9</span><span class="on">11</span><span class="on">14</span></div>
-      <div id="s3-card"><img src="assets/art/stage-3.png" alt=""><div id="s3-stamp" class="label"><span>03 · Line art</span><b>sealed 6 Mar</b></div></div>
+    <div id="s3-dates"><span id="s3-d1">2 Mar</span><span id="s3-d2">4 Mar</span><span id="s3-d3">6 Mar</span><span id="s3-d4">9 Mar</span><span id="s3-d5">11 Mar</span><span id="s3-d6">14 Mar</span></div>
+    <div id="s3-card">
+      <img id="s3-i1" src="assets/art/stage-1.png" alt="">
+      <img id="s3-i2" src="assets/art/stage-2.png" alt="">
+      <img id="s3-i3" src="assets/art/stage-3.png" alt="">
+      <img id="s3-i4" src="assets/art/stage-4.png" alt="">
+      <img id="s3-i5" src="assets/art/stage-5.png" alt="">
+      <img id="s3-i6" src="assets/art/stage-6.png" alt="">
+      <div id="s3-s1" class="s3-stamp label"><span>01 · Thumbnail</span><b>sealed 2 Mar</b></div>
+      <div id="s3-s2" class="s3-stamp label"><span>02 · Sketch</span><b>sealed 4 Mar</b></div>
+      <div id="s3-s3" class="s3-stamp label"><span>03 · Line art</span><b>sealed 6 Mar</b></div>
+      <div id="s3-s4" class="s3-stamp label"><span>04 · Flat colours</span><b>sealed 9 Mar</b></div>
+      <div id="s3-s5" class="s3-stamp label"><span>05 · Shading</span><b>sealed 11 Mar</b></div>
+      <div id="s3-s6" class="s3-stamp label"><span>06 · Final</span><b>sealed 14 Mar</b></div>
+    </div>
   </div>
   <script>
-    // Posed still for the storyboard; motion is added after approval.
-    window.__timelines["s3-rewind"] = gsap.timeline({ paused: true });
+    const tl = gsap.timeline({ paused: true });
+    // From full frame (where shot 2 left the art) into the card.
+    tl.fromTo("#s3-card", { x: -526, y: 0, scale: 2.553, borderRadius: 0 }, { x: 0, y: 0, scale: 1, borderRadius: 22, duration: 0.9, ease: "expo.inOut" }, 0);
+    tl.fromTo("#s3-s6", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.55);
+    tl.fromTo("#s3-title", { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0% -10% 0)", duration: 0.45, ease: "power3.out" }, 1);
+    tl.fromTo("#s3-dates", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.3);
+    // Un-draw: each step removes the newest stage and steps the stamp back.
+    tl.to("#s3-i6", { opacity: 0, duration: 0.33, ease: "power1.inOut" }, 1.30);
+    tl.to("#s3-s6", { opacity: 0, duration: 0.15 }, 1.30);
+    tl.fromTo("#s3-s5", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.30 + 0.12);
+    tl.to("#s3-d6", { color: "#6f75a3", duration: 0.25 }, 1.30);
+    tl.to("#s3-i5", { opacity: 0, duration: 0.33, ease: "power1.inOut" }, 2.50);
+    tl.to("#s3-s5", { opacity: 0, duration: 0.15 }, 2.50);
+    tl.fromTo("#s3-s4", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.50 + 0.12);
+    tl.to("#s3-d5", { color: "#6f75a3", duration: 0.25 }, 2.50);
+    tl.to("#s3-i4", { opacity: 0, duration: 0.33, ease: "power1.inOut" }, 3.70);
+    tl.to("#s3-s4", { opacity: 0, duration: 0.15 }, 3.70);
+    tl.fromTo("#s3-s3", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.70 + 0.12);
+    tl.to("#s3-d4", { color: "#6f75a3", duration: 0.25 }, 3.70);
+    tl.to("#s3-i3", { opacity: 0, duration: 0.33, ease: "power1.inOut" }, 4.90);
+    tl.to("#s3-s3", { opacity: 0, duration: 0.15 }, 4.90);
+    tl.fromTo("#s3-s2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.90 + 0.12);
+    tl.to("#s3-d3", { color: "#6f75a3", duration: 0.25 }, 4.90);
+    tl.to("#s3-i2", { opacity: 0, duration: 0.33, ease: "power1.inOut" }, 6.10);
+    tl.to("#s3-s2", { opacity: 0, duration: 0.15 }, 6.10);
+    tl.fromTo("#s3-s1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 6.10 + 0.12);
+    tl.to("#s3-d2", { color: "#6f75a3", duration: 0.25 }, 6.10);
+    // Out: the thumbnail shrinks into the first tile of the vault.
+    tl.to(["#s3-title", "#s3-dates", "#s3-s1"], { opacity: 0, duration: 0.25, ease: "power2.in" }, 7.3);
+    tl.to("#s3-card", { x: -1254, y: 44, scale: 0.31, borderRadius: 40, duration: 0.6, ease: "expo.in" }, 7.4);
+    window.__timelines["s3-rewind"] = tl;
   </script>
 </template>

@@ -4,19 +4,32 @@
   .title { position: absolute; font-family: 'EB Garamond', serif; font-weight: 600; font-size: 96px; letter-spacing: -0.01em; line-height: 1.05; margin: 0; text-wrap: balance; }
   .crop { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
   .crop img { position: absolute; max-width: none; }
-  .cursor { position: absolute; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
   .label { font-family: 'Inter', sans-serif; font-weight: 700; }
 #root { background: #f6f1e7; }
-      #s6-title { left: 120px; top: 780px; color: #1f2a22; }
-      #s6-note { position: absolute; left: 124px; top: 900px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 28px; color: #5d6b60; }</style>
+    #s6-ui { position: absolute; inset: 0; transform-origin: 50% 30%; }
+    #s6-title { left: 120px; top: 780px; color: #1f2a22; }</style>
   <div id="root" data-composition-id="s6-chips" data-width="1920" data-height="1080">
-    <div class="crop" style="left:60px;top:60px;width:1800px;height:655px">
+    <div id="s6-ui"><div id="s6-base" class="crop" style="left:60px;top:60px;width:1800px;height:655px;">
     <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div>
-      <h1 id="s6-title" class="title">Anchored in Bitcoin</h1>
-      <div id="s6-note">Board shows "waiting"; the film uses the confirmed "Bitcoin ✓" capture</div>
+    <div id="s6-c0" class="crop" style="left:60px;top:60px;width:1800px;height:655px;clip-path:inset(0 1535px 0 0px);box-shadow:none;opacity:0">
+    <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div>
+    <div id="s6-c1" class="crop" style="left:60px;top:60px;width:1800px;height:655px;clip-path:inset(0 1043px 0 288px);box-shadow:none;opacity:0">
+    <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div>
+    <div id="s6-c2" class="crop" style="left:60px;top:60px;width:1800px;height:655px;clip-path:inset(0 551px 0 780px);box-shadow:none;opacity:0">
+    <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div>
+    <div id="s6-c3" class="crop" style="left:60px;top:60px;width:1800px;height:655px;clip-path:inset(0 59px 0 1272px);box-shadow:none;opacity:0">
+    <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div></div>
+    <h1 id="s6-title" class="title">Anchored in Bitcoin</h1>
   </div>
   <script>
-    // Posed still for the storyboard; motion is added after approval.
-    window.__timelines["s6-chips"] = gsap.timeline({ paused: true });
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-ui", { scale: 1 }, { scale: 1.03, duration: 4, ease: "none" }, 0);
+    tl.fromTo("#s6-c0", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 0.25);
+    tl.fromTo("#s6-c1", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 0.50);
+    tl.fromTo("#s6-c2", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 0.75);
+    tl.fromTo("#s6-c3", { opacity: 0 }, { opacity: 1, duration: 0.18 }, 1.00);
+    tl.fromTo("#s6-title", { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0% -10% 0)", duration: 0.45, ease: "power3.out" }, 0.7);
+    window.__timelines["s6-chips"] = tl;
   </script>
 </template>

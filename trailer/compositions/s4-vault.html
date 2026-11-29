@@ -4,16 +4,23 @@
   .title { position: absolute; font-family: 'EB Garamond', serif; font-weight: 600; font-size: 96px; letter-spacing: -0.01em; line-height: 1.05; margin: 0; text-wrap: balance; }
   .crop { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
   .crop img { position: absolute; max-width: none; }
-  .cursor { position: absolute; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
   .label { font-family: 'Inter', sans-serif; font-weight: 700; }
-#root { background: #f6f1e7; }</style>
+#root { background: #f6f1e7; }
+    #s4-label { position: absolute; left: 60px; top: 220px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 30px; color: #5d6b60; }
+    #s4-panel { transform-origin: 88% 0%; }</style>
   <div id="root" data-composition-id="s4-vault" data-width="1920" data-height="1080">
-    <div class="crop" style="left:60px;top:300px;width:1800px;height:478px">
+    <div id="s4-panel" class="crop" style="left:60px;top:300px;width:1800px;height:478px;">
     <img src="assets/ui/vault-unsealed.png" style="width:3058px;height:1720px;left:-382px;top:-135px" alt=""></div>
-      <div style="position:absolute;left:60px;top:220px;font-family:'Inter', sans-serif;font-weight:700;font-size:30px;color:#5d6b60">Your Moth Queen folder · six real files</div>
+    <div id="s4-label">Six real files</div>
   </div>
   <script>
-    // Posed still for the storyboard; motion is added after approval.
-    window.__timelines["s4-vault"] = gsap.timeline({ paused: true });
+    const tl = gsap.timeline({ paused: true });
+    // The thumbnail tile is already there; the other five fall in beside it.
+    tl.fromTo("#s4-panel", { clipPath: "inset(0 83% 0 0 round 18px)" }, { clipPath: "inset(0 0% 0 0 round 18px)", duration: 0.95, ease: "power2.inOut" }, 0.1);
+    tl.fromTo("#s4-label", { clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0% -10% 0)", duration: 0.45, ease: "power3.out" }, 0.25);
+    tl.to("#s4-label", { opacity: 0, duration: 0.2 }, 2.05);
+    tl.to("#s4-panel", { scale: 1.25, duration: 0.45, ease: "expo.in" }, 2.05);
+    window.__timelines["s4-vault"] = tl;
   </script>
 </template>
