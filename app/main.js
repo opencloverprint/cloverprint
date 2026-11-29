@@ -655,7 +655,7 @@ function render() {
 // ---------- keyboard ----------
 
 addEventListener('keydown', (e) => {
-  if (!state.root || e.target.closest('input, textarea, .modal')) return;
+  if (!state.root || e.target.closest?.('input, textarea, .modal')) return;
   const files = currentFiles();
   if (e.key === 'Delete' && state.selected.size) { e.preventDefault(); trashSelected(); }
   else if (e.key === 'F2' && state.selected.size === 1 && state.view !== '#loose') { e.preventDefault(); renameSelected(); }

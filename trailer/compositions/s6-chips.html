@@ -1,0 +1,22 @@
+<template>
+  <style>
+  #root { position: absolute; inset: 0; overflow: hidden; }
+  .title { position: absolute; font-family: 'EB Garamond', serif; font-weight: 600; font-size: 96px; letter-spacing: -0.01em; line-height: 1.05; margin: 0; text-wrap: balance; }
+  .crop { position: absolute; overflow: hidden; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
+  .crop img { position: absolute; max-width: none; }
+  .cursor { position: absolute; z-index: 10; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  .label { font-family: 'Inter', sans-serif; font-weight: 700; }
+#root { background: #f6f1e7; }
+      #s6-title { left: 120px; top: 780px; color: #1f2a22; }
+      #s6-note { position: absolute; left: 124px; top: 900px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 28px; color: #5d6b60; }</style>
+  <div id="root" data-composition-id="s6-chips" data-width="1920" data-height="1080">
+    <div class="crop" style="left:60px;top:60px;width:1800px;height:655px">
+    <img src="assets/ui/vault-waiting.png" style="width:5236px;height:2945px;left:-1909px;top:-382px" alt=""></div>
+      <h1 id="s6-title" class="title">Anchored in Bitcoin</h1>
+      <div id="s6-note">Board shows "waiting"; the film uses the confirmed "Bitcoin ✓" capture</div>
+  </div>
+  <script>
+    // Posed still for the storyboard; motion is added after approval.
+    window.__timelines["s6-chips"] = gsap.timeline({ paused: true });
+  </script>
+</template>

@@ -1,0 +1,9 @@
+.capture-profile/
+.capture-export/
+renders/
+node_modules/
+snapshots/
+boards/stills/
+boards/.posed.html
+assets/art/
+.hyperframes/

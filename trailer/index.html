@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"color-ground","type":"color","label":"Paper","default":"#f6f1e7"},
+  {"id":"color-ink","type":"color","label":"Ink","default":"#1f2a22"},
+  {"id":"color-accent","type":"color","label":"Accent","default":"#2f8f4e"},
+  {"id":"font-display","type":"string","label":"Display font","default":"EB Garamond"}
+]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #f6f1e7; }
+      #root { position: relative; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="40" data-width="1920" data-height="1080">
+      <div id="s1-post" class="clip" data-composition-id="s1-post" data-composition-src="compositions/s1-post.html" data-start="0" data-duration="3.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s2-final" class="clip" data-composition-id="s2-final" data-composition-src="compositions/s2-final.html" data-start="3.5" data-duration="3.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s3-rewind" class="clip" data-composition-id="s3-rewind" data-composition-src="compositions/s3-rewind.html" data-start="7" data-duration="8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s4-vault" class="clip" data-composition-id="s4-vault" data-composition-src="compositions/s4-vault.html" data-start="15" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s5-seal" class="clip" data-composition-id="s5-seal" data-composition-src="compositions/s5-seal.html" data-start="17.5" data-duration="5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s6-chips" class="clip" data-composition-id="s6-chips" data-composition-src="compositions/s6-chips.html" data-start="22.5" data-duration="4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s7-carmen" class="clip" data-composition-id="s7-carmen" data-composition-src="compositions/s7-carmen.html" data-start="26.5" data-duration="6.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s8-claim" class="clip" data-composition-id="s8-claim" data-composition-src="compositions/s8-claim.html" data-start="33" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s9-end" class="clip" data-composition-id="s9-end" data-composition-src="compositions/s9-end.html" data-start="36" data-duration="4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
