@@ -276,6 +276,8 @@ $$('#shot-tabs button').forEach((b) => b.addEventListener('click', () => {
   img.classList.add('swap');
   setTimeout(() => {
     img.src = `site/screens/${shotKey}.webp`;
+    img.classList.toggle('portrait', shotKey === 'ask-carmen');
+    img.width = shotKey === 'ask-carmen' ? 900 : 1440;
     img.height = shotKey === 'ask-carmen' ? 1100 : 900;
     $('#shot-url').textContent = SHOTS[shotKey].url;
     updateShotAlt();

@@ -164,7 +164,7 @@ try {
   await page.send('DOM.setFileInputFiles', { nodeId, files: [exportDir] });
   await page.until('document.querySelector(".chain")', 90000, 'trail view');
   await sleep(800);
-  await save('ask-carmen', { h: 1100 });
+  await save('ask-carmen', { w: 900, h: 1100 });
 
   // ---- 5. welcome, desktop + phone ----
   await page.goto(`${server.origin}/app/`);
