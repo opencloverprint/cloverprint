@@ -6,10 +6,10 @@
 <!-- This page sends nothing anywhere: connect-src 'none'. Check it yourself. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Cloverprint: turn your drawing process into evidence</title>
-<meta name="description" content="Free, open-source proof of authorship for artists. Seal every sketch, layer and draft with a public date. Your art never leaves your device.">
+<title>Cloverprint: turn your process into evidence</title>
+<meta name="description" content="Free, open-source proof of authorship for art, games, code, writing and music. Seal every sketch, draft, build and commit with a public date. Your work never leaves your device.">
 <meta property="og:title" content="Cloverprint: they have the final. You have everything before it.">
-<meta property="og:description" content="Free, open-source proof of authorship for artists. Your art never leaves your device.">
+<meta property="og:description" content="A decentralized alibi for everything you make: art, games, code, writing, music. Free and open source. Your work never leaves your device.">
 <meta property="og:image" content="https://opencloverprint.github.io/cloverprint/brand/social.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,6 +26,7 @@
   <a class="nav-brand" href="#top"><img src="brand/logo-mark.svg" alt="" width="30" height="30"><span>Cloverprint</span></a>
   <nav class="nav-links" aria-label="Sections">
     <a href="#how" data-t="nav.how">How it works</a>
+    <a href="#kinds" data-t="nav.kinds">What you can seal</a>
     <a href="#lab" data-t="nav.lab">Try it</a>
     <a href="#honest" data-t="nav.honest">The honest part</a>
     <a href="#faq" data-t="nav.faq">FAQ</a>
@@ -41,16 +42,16 @@
 <!-- ============ HERO ============ -->
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow" data-t="hero.eyebrow">Free · open source · made for artists</p>
+    <p class="eyebrow" data-t="hero.eyebrow">Free · open source · for everything you make</p>
     <h1><span data-t="hero.h1a">They have the final.</span><br><em data-t="hero.h1b">You have everything before it.</em></h1>
-    <p class="lede" data-t="hero.lede">Cloverprint seals every sketch, layer and draft with a public date. If someone steals your art, you can show the whole process, each stage sealed before the finished piece existed.</p>
+    <p class="lede" data-t="hero.lede">Cloverprint seals every sketch, draft, build and commit with a public date. If someone copies your work, you can show the whole process, each stage sealed before the finished piece existed. Art, games, code, writing, music: anything made of files.</p>
     <div class="cta">
       <a class="btn btn-big" href="app/" data-t="hero.open">Open Cloverprint</a>
       <a class="btn btn-ghost" href="https://github.com/opencloverprint/cloverprint/releases/latest" data-t="hero.download">Download for offline</a>
     </div>
     <ul class="trust">
       <li data-t="hero.t1">No account</li>
-      <li data-t="hero.t2">Your art is never uploaded</li>
+      <li data-t="hero.t2">Your work is never uploaded</li>
       <li data-t="hero.t3">No AI, anywhere</li>
     </ul>
   </div>
@@ -93,8 +94,8 @@
         <div class="mini-file f1"></div><div class="mini-file f2"></div><div class="mini-file f3"></div>
       </div>
       <span class="step-n">1</span>
-      <h3 data-t="how.s1h">Open your art folder</h3>
-      <p data-t="how.s1p">Any folder on your computer. Each subfolder is one artwork: drop in thumbnails, sketches, .procreate, .psd and .kra files, time-lapses and finals.</p>
+      <h3 data-t="how.s1h">Open your folder</h3>
+      <p data-t="how.s1p">Any folder on your computer. A folder of artworks, where each subfolder holds the sketches and finals of one piece. Or a whole project: a game, a code repository, a manuscript, an album.</p>
     </article>
     <article class="step reveal">
       <div class="step-visual step-seal" aria-hidden="true">
@@ -103,7 +104,7 @@
       </div>
       <span class="step-n">2</span>
       <h3 data-t="how.s2h">Press Seal</h3>
-      <p data-t="how.s2p">Your device takes a fingerprint of every new file and stamps it with a public date. Within a few hours each stamp is anchored in Bitcoin, used purely as a clock nobody can turn back.</p>
+      <p data-t="how.s2p">Your device takes a fingerprint of every new file, or one fingerprint for a whole project, and stamps it with a public date. Within a few hours each stamp is anchored in Bitcoin, used purely as a clock nobody can turn back.</p>
     </article>
     <article class="step reveal">
       <div class="step-visual step-check" aria-hidden="true">
@@ -116,11 +117,40 @@
   </div>
 </section>
 
+<!-- ============ KINDS ============ -->
+<section class="kinds" id="kinds">
+  <div class="section-head">
+    <p class="eyebrow" data-t="kd.eyebrow">Not only art</p>
+    <h2 data-t="kd.h2">A decentralized alibi for everything you make.</h2>
+    <p class="section-lede" data-t="kd.lede">An alibi is someone independent confirming your story. A seal is a public network confirming when your work existed: thousands of computers run by strangers, none of them ours, and none of them able to change the date.</p>
+  </div>
+  <div class="kinds-grid">
+    <article class="kind reveal"><code>.psd · .kra · .procreate</code><h3 data-t="kd.k1h">Art and illustration</h3><p data-t="kd.k1p">Thumbnails, sketches, layers, time-lapses and finals, sealed stage by stage, so the order of your process is on record.</p></article>
+    <article class="kind reveal"><code>Unity · Unreal · Godot</code><h3 data-t="kd.k2h">Games</h3><p data-t="kd.k2p">One snapshot covers the whole project: code, art, levels and sound. Engine caches and builds are left out on their own.</p></article>
+    <article class="kind reveal"><code>git · GitHub · GitLab</code><h3 data-t="kd.k3h">Code and repositories</h3><p data-t="kd.k3p">A snapshot names the commit that is checked out, so one seal dates the whole history behind it. It follows your .gitignore.</p></article>
+    <article class="kind reveal"><code>.docx · .md · .tex</code><h3 data-t="kd.k4h">Writing</h3><p data-t="kd.k4p">Manuscripts, scripts, lyrics, research. Every draft sealed before the next one exists.</p></article>
+    <article class="kind reveal"><code>.wav · .blend · .mp4</code><h3 data-t="kd.k5h">Music, video and 3D</h3><p data-t="kd.k5p">Stems, project files, models and renders. Size doesn't matter, because only fingerprints ever travel.</p></article>
+    <article class="kind reveal"><code>*.*</code><h3 data-t="kd.k6h">Anything made of files</h3><p data-t="kd.k6p">Websites, fonts, datasets, designs, mods, zines. If it lives in a folder, it can be sealed.</p></article>
+  </div>
+  <div class="term reveal">
+    <div class="term-copy">
+      <h3 data-t="kd.th">For repositories, one command</h3>
+      <p data-t="kd.tp">Run it in any project folder. It writes a small <code>cloverprint/</code> folder that you commit, so the proof travels with every clone and fork. Checking it needs only two standard tools: <code>ots</code> and <code>sha256sum</code>.</p>
+    </div>
+<pre class="tree" aria-label="Terminal">$ npx github:opencloverprint/cloverprint seal
+Sealed 1 snapshot with 3 timestamp servers.
+
+$ npx github:opencloverprint/cloverprint status
+moth-game: one project, 412 files (38 MB), git commit 9c1e04ab77 on main
+  matches the last snapshot; 1 snapshot, 1 waiting for Bitcoin</pre>
+  </div>
+</section>
+
 <!-- ============ LAB ============ -->
 <section class="lab" id="lab">
   <div class="section-head">
     <p class="eyebrow" data-t="lab.eyebrow">Try it right here</p>
-    <h2 data-t="lab.h2">A fingerprint is tiny, unique, and can't be turned back into your art.</h2>
+    <h2 data-t="lab.h2">A fingerprint is tiny, unique, and can't be turned back into your work.</h2>
     <p class="section-lede" data-t="lab.lede">Drop any file below. This page computes its SHA-256 fingerprint on your device. It can't send it anywhere: its security policy blocks every network request.</p>
   </div>
   <div class="lab-grid">
@@ -155,12 +185,12 @@
 <!-- ============ TRAVEL ============ -->
 <section class="travel" id="travel">
   <div class="section-head">
-    <p class="eyebrow" data-t="tr.eyebrow">Your art stays home</p>
+    <p class="eyebrow" data-t="tr.eyebrow">Your work stays home</p>
     <h2 data-t="tr.h2">Only the fingerprint travels.</h2>
   </div>
   <div class="travel-diagram reveal" id="travel-diagram">
     <svg viewBox="0 0 1000 300" role="img" aria-labelledby="travel-desc">
-      <desc id="travel-desc">Your device keeps the art. Only a fingerprint goes to the public timestamp servers, which anchor it in a Bitcoin block.</desc>
+      <desc id="travel-desc">Your device keeps the work. Only a fingerprint goes to the public timestamp servers, which anchor it in a Bitcoin block.</desc>
       <defs>
         <linearGradient id="wire" x1="0" x2="1"><stop offset="0" stop-color="#2f8f4e" stop-opacity=".2"/><stop offset="1" stop-color="#2f8f4e" stop-opacity=".7"/></linearGradient>
       </defs>
@@ -185,7 +215,7 @@
   </div>
   <div class="travel-notes">
     <div class="reveal"><h3 data-t="tr.n1h">What leaves</h3><p data-t="tr.n1p">A 64-character fingerprint, mixed with random noise first, so nobody can even tell which file it came from.</p></div>
-    <div class="reveal"><h3 data-t="tr.n2h">What stays</h3><p data-t="tr.n2p">Your art, your layers, your file names. Everything. Cloverprint has no server of its own.</p></div>
+    <div class="reveal"><h3 data-t="tr.n2h">What stays</h3><p data-t="tr.n2p">Your art, your source code, your drafts, your file names. Everything. Cloverprint has no server of its own.</p></div>
     <div class="reveal"><h3 data-t="tr.n3h">Why Bitcoin</h3><p data-t="tr.n3p">Not money. Its blocks are a public clock that nobody, including us, can rewrite. You never need a wallet or a coin.</p></div>
   </div>
 </section>
@@ -195,7 +225,7 @@
   <div class="section-head">
     <p class="eyebrow" data-t="ch.eyebrow">The trail</p>
     <h2 data-t="ch.h2">Each stage carries the fingerprint of the one before.</h2>
-    <p class="section-lede" data-t="ch.lede">So the order of your process is sealed too. Nobody can slip a fake "earlier sketch" into your trail, and nobody can backdate one into theirs.</p>
+    <p class="section-lede" data-t="ch.lede">So the order of your process is sealed too. Nobody can slip a fake "earlier sketch" into your trail, and nobody can backdate one into theirs. A project works the same way: every snapshot carries the fingerprint of the snapshot before.</p>
   </div>
   <div class="chain" id="chain-row"></div>
 </section>
@@ -205,7 +235,7 @@
   <div class="section-head">
     <p class="eyebrow" data-t="sc.eyebrow">The app</p>
     <h2 data-t="sc.h2">Your vault is just a folder. Cloverprint is a window onto it.</h2>
-    <p class="section-lede" data-t="sc.lede">Like Obsidian, but for your art: browse, rename, move and trash files, and your proofs follow along. Delete the app tomorrow and every proof is still sitting in your folders.</p>
+    <p class="section-lede" data-t="sc.lede">Like Obsidian, but for the things you make: browse, rename, move and trash files, and your proofs follow along. Delete the app tomorrow and every proof is still sitting in your folders.</p>
   </div>
   <div class="tabs" role="tablist" id="shot-tabs">
     <button role="tab" aria-selected="true" data-shot="app-vault" data-t="sc.t1">Your vault</button>
@@ -218,10 +248,10 @@
     <img id="shot" src="site/screens/app-vault.webp" alt="The Cloverprint vault: six sealed stages of an artwork" width="1440" height="900" loading="lazy">
   </div>
   <div class="extras">
-    <figure class="reveal"><img src="docs/screens/clover-card.png" alt="A Clover Card: six dated stages of the artwork" loading="lazy" width="1080" height="1350"><figcaption data-t="sc.card">The Clover Card: post it next to your art.</figcaption></figure>
+    <figure class="reveal"><img src="docs/screens/clover-card.png" alt="A Clover Card: six dated stages of the artwork" loading="lazy" width="1080" height="1350"><figcaption data-t="sc.card">The Clover Card: post it next to your work.</figcaption></figure>
     <div class="extras-copy reveal">
       <h3 data-t="sc.vh">What's on disk</h3>
-<pre class="tree" id="tree" aria-label="Folder layout">My Art/
+<pre class="tree" id="tree" aria-label="Folder layout">My Work/
   Moth Queen/
     01 thumbnail.png
     02 sketch.png
@@ -230,7 +260,14 @@
     cloverprint/
       trail.json
       stamps/3f9a…5d48.ots
-      card.png</pre>
+      card.png
+  moth-game/
+    project.godot
+    src/ …
+    cloverprint/
+      trail.json
+      snapshots/9c1e…04ab.sha256
+      stamps/9c1e…04ab.ots</pre>
       <p data-t="sc.vp">Cloverprint only ever writes inside the <code>cloverprint/</code> folders. Everything else changes only when you click. Deleted files go to a recoverable trash.</p>
     </div>
   </div>
@@ -248,7 +285,7 @@
       <h3 data-t="ho.does">What it does</h3>
       <ul>
         <li data-t="ho.d1">Proves this exact file existed by a certain date.</li>
-        <li data-t="ho.d2">Proves the order of your stages, sketch before final.</li>
+        <li data-t="ho.d2">Proves the order of your stages: sketch before final, prototype before release.</li>
         <li data-t="ho.d3">Gives you evidence for takedowns and disputes.</li>
         <li data-t="ho.d4">Keeps working even if this project disappears: proofs are a public standard.</li>
       </ul>
@@ -258,7 +295,7 @@
       <ul>
         <li data-t="ho.n1">It doesn't poison, block or detect AI. No tool reliably can.</li>
         <li data-t="ho.n2">It doesn't stop downloads or screenshots. Nothing can.</li>
-        <li data-t="ho.n3">It isn't a copyright registration. Its weight in a dispute depends on your country.</li>
+        <li data-t="ho.n3">It isn't a copyright registration, and it doesn't say who made a work, only when it existed. Its weight in a dispute depends on your country.</li>
         <li data-t="ho.n4">It can't help if you lose your originals. Keep backups.</li>
       </ul>
     </div>
@@ -271,7 +308,7 @@
     <div>
       <p class="eyebrow" data-t="ca.eyebrow">For clients, platforms and lawyers</p>
       <h2 data-t="ca.h2">Ask Carmen.</h2>
-      <p data-t="ca.p">Someone sent you an artwork folder with its proofs? Drop it into Ask Carmen. It checks every stage against Bitcoin through two independent block explorers and explains the result in plain words. Nothing is uploaded.</p>
+      <p data-t="ca.p">Someone sent you a folder with its proofs: an artwork, a game, a repository? Drop it into Ask Carmen. It checks every stage and snapshot against Bitcoin through two independent block explorers and explains the result in plain words. Nothing is uploaded.</p>
       <a class="btn" href="verify/" data-t="ca.btn">Check a proof</a>
     </div>
     <img src="site/screens/ask-carmen.webp" alt="Ask Carmen showing the trail of an artwork" loading="lazy" width="900" height="1100">
@@ -280,15 +317,18 @@
 
 <!-- ============ FAQ ============ -->
 <section class="faq" id="faq">
-  <div class="section-head"><p class="eyebrow">FAQ</p><h2 data-t="faq.h2">Questions artists ask</h2></div>
+  <div class="section-head"><p class="eyebrow">FAQ</p><h2 data-t="faq.h2">Questions people ask</h2></div>
   <div class="faq-list">
     <details><summary data-t="faq.q1">Is it really free?</summary><p data-t="faq.a1">Yes. No account, no subscription, no ads, no tracking. The public timestamp servers are free too. The code is open source (AGPL), so nobody can lock it up and sell it back to you.</p></details>
     <details><summary data-t="faq.q2">Do I need crypto or a wallet?</summary><p data-t="faq.a2">No. Bitcoin is only used as a public clock, through the free OpenTimestamps service. You never buy, hold or touch any coin.</p></details>
-    <details><summary data-t="faq.q3">Does it work on iPad or my phone?</summary><p data-t="faq.a3">The full folder vault needs Chrome or Edge on a computer, or a Chromebook. On iPhone, iPad, Android and Firefox you can still seal files one by one: you get a proof file to keep next to each artwork.</p></details>
+    <details><summary data-t="faq.q3">Does it work on iPad or my phone?</summary><p data-t="faq.a3">The full folder vault needs Chrome or Edge on a computer, or a Chromebook. On iPhone, iPad, Android and Firefox you can still seal files one by one: you get a proof file to keep next to each one.</p></details>
     <details><summary data-t="faq.q4">What if Cloverprint disappears?</summary><p data-t="faq.a4">Your proofs keep working. They're standard OpenTimestamps files that anyone can check with the official tools, and they live in your own folders, not on our servers. We don't have servers.</p></details>
     <details><summary data-t="faq.q5">Will this hold up in court?</summary><p data-t="faq.a5">It's strong, independent evidence of when each file existed, and the trail shows your process. But it isn't a copyright registration, and how much it counts depends on the country and the case. Use it alongside registration where that's available.</p></details>
-    <details><summary data-t="faq.q6">Does it stop AI from training on my art?</summary><p data-t="faq.a6">No, and we won't pretend otherwise. What it gives you is proof that you made the work first, which is what matters when someone claims it, sells it or copies it.</p></details>
-    <details><summary data-t="faq.q7">Is my art uploaded anywhere?</summary><p data-t="faq.a7">Never. Only a fingerprint leaves your device, mixed with random noise. A fingerprint can't be turned back into an image, and it can't even be matched to your file without the file itself.</p></details>
+    <details><summary data-t="faq.q6">Does it stop AI from training on my work?</summary><p data-t="faq.a6">No, and we won't pretend otherwise. What it gives you is proof that you made the work first, which is what matters when someone claims it, sells it or copies it.</p></details>
+    <details><summary data-t="faq.q7">Is my work uploaded anywhere?</summary><p data-t="faq.a7">Never. Only a fingerprint leaves your device, mixed with random noise. A fingerprint can't be turned back into an image, a song or a line of code, and it can't even be matched to your file without the file itself.</p></details>
+    <details><summary data-t="faq.q8">Can I seal a game or a code repository?</summary><p data-t="faq.a8">Yes. Open the project folder and Cloverprint seals it as one snapshot: a list of every file's fingerprint, stamped once. It follows .gitignore, skips engine caches, and records the git commit that is checked out. Developers can do the same from a terminal, and commit the proof along with the code.</p></details>
+    <details><summary data-t="faq.q9">Isn't my git history, or GitHub, already proof?</summary><p data-t="faq.a9">Less than it looks. Commit dates are whatever the author's computer said, and history can be rewritten, so on their own they prove little. A host's records are better, but they rest on one company and on the repository staying up. A seal ties a commit, and the whole history behind it, to a date in Bitcoin that nobody can change, and it still checks out if the host is gone.</p></details>
+    <details><summary data-t="faq.q10">What do you mean by a "decentralized alibi"?</summary><p data-t="faq.a10">An alibi is someone independent confirming your story. Here that someone is the Bitcoin network: thousands of computers run by strangers, none of them ours. No company, including us, can alter the date or take the record down. It confirms one thing only: that these exact files existed by then. That is an alibi for the timing, not a certificate of ownership, and your sealed earlier stages do the rest.</p></details>
   </div>
 </section>
 
@@ -305,7 +345,7 @@
 </main>
 
 <footer class="footer">
-  <div class="footer-brand"><img src="brand/logo-mark.svg" alt="" width="40" height="40"><div><strong>Cloverprint</strong><p data-t="ft.tag">Made for artists who want proof, not promises.</p></div></div>
+  <div class="footer-brand"><img src="brand/logo-mark.svg" alt="" width="40" height="40"><div><strong>Cloverprint</strong><p data-t="ft.tag">Made for people who want proof, not promises.</p></div></div>
   <div class="footer-links">
     <a href="app/" data-t="ft.app">App</a>
     <a href="verify/" data-t="ft.carmen">Ask Carmen</a>

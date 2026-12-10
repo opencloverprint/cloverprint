@@ -1,7 +1,7 @@
 {
   "name": "Cloverprint",
   "short_name": "Cloverprint",
-  "description": "Turn your drawing process into evidence.",
+  "description": "Turn your process into evidence: proof of when your art, games, code and writing existed.",
   "start_url": "app/",
   "scope": "./",
   "display": "standalone",

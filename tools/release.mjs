@@ -1,6 +1,6 @@
 // Package a release: build the offline pages, zip them, write SHA256SUMS, and
 // timestamp the zip with Cloverprint itself (so the download can be checked
-// in Ask Carmen like any artwork).
+// in Ask Carmen like any other file).
 //   node tools/release.mjs            -> dist/release-<version>/
 // Publishing to GitHub is a separate, manual step (see docs/RELEASING.md).
 import { execFileSync } from 'node:child_process';

@@ -112,16 +112,18 @@ copyFileSync(join(ROOT, 'LICENSE'), join(OUT, 'LICENSE.txt'));
 writeFileSync(join(OUT, 'README.txt'), `Cloverprint ${VERSION} (offline)
 ================================
 
-Turn your drawing process into evidence. Free and open source (AGPL-3.0).
+Turn your process into evidence: proof of when your art, games, code,
+writing or music existed. Free and open source (AGPL-3.0).
 https://opencloverprint.github.io/cloverprint/
 
-  Cloverprint.html   the app: open your art folder, seal, browse
-  Ask-Carmen.html    check a proof: drop in a file and its .ots
+  Cloverprint.html   the app: open a folder of your work, seal, browse
+  Ask-Carmen.html    check a proof: drop in a file and its .ots, or a
+                     whole sealed folder
 
 Double-click to open. Use Chrome or Edge for the folder vault. In other
 browsers you can still seal single files and check proofs.
 
-Your art never leaves your computer. Sealing sends only fingerprints to the
+Your work never leaves your computer. Sealing sends only fingerprints to the
 public OpenTimestamps servers, and checking asks two Bitcoin block
 explorers. Nothing else goes anywhere.
 

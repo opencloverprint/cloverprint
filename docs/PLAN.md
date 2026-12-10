@@ -2,13 +2,15 @@
 
 ## The pitch
 
-Turn an artist's process into evidence. A timestamp alone only proves *when* a file existed. A trail of sealed work-in-progress files, each one dated before the final, is what makes it strong evidence of *who* made it.
+Turn a maker's process into evidence. A timestamp alone only proves *when* a file existed. A trail of sealed work-in-progress, each stage dated before the final, is what makes it strong evidence of *who* made it.
+
+It started with artists and now covers anything made of files: games, code repositories, writing, music, websites. The short version is a **decentralized alibi**: the date is vouched for by a public network, not by the maker, not by us, and not by any one company.
 
 ## Principles
 
 1. **One button, opinionated defaults.** A beginner sees five things. Extras are toggles.
 2. **The vault is a plain folder.** No database, no lock-in. Delete the app and the proofs remain.
-3. **Never touch her files unasked.** The app writes into `cloverprint/` folders on its own and does anything else only when she clicks. Deletes go to `.trash/`.
+3. **Never touch their files unasked.** The app writes into `cloverprint/` folders on its own and does anything else only when they click. Deletes go to `.trash/`.
 4. **Only fingerprints leave the device.** No analytics, no CDNs, no third-party scripts.
 5. **Proofs outlive the project.** Standard `.ots` files, verifiable with the official `ots verify`.
 6. **Honest labels everywhere.** It proves timing and process, not copyright.
@@ -36,6 +38,19 @@ My Art/                      ← vault (any folder)
 
 The trail is keyed by **fingerprint, not path**. Renames and moves are recorded as events and never break a proof. A changed file is a new stage, and the old fingerprint stays in the trail.
 
+A work can also be a whole **project** (a game, a repository, a site), sealed as snapshots instead of file by file. And the folder you open can itself be the one work. See [SNAPSHOTS.md](SNAPSHOTS.md).
+
+```
+moth-game/                   ← one project = one work
+  project.godot
+  src/ …
+  cloverprint/
+    trail.json               snapshots, in order
+    snapshots/<sha256>.sha256   the file list that was sealed (sha256sum format)
+    stamps/<sha256>.ots      its timestamp proof
+    index.json               fingerprint cache, not part of any proof
+```
+
 ## Phases
 
 ### v1: the core loop
@@ -57,13 +72,27 @@ The trail is keyed by **fingerprint, not path**. Renames and moves are recorded 
 - [x] Reference screenshots of the real app with real seals (`tools/screens.mjs`). Recapture once the seals confirm in Bitcoin
 - [x] Offline zip: two self-contained pages, deterministic zip, SHA256SUMS, and the zip timestamped with Cloverprint itself
 
+### Every kind of work (2026-12, not in a release yet)
+- [x] Snapshots: one seal for a whole folder. The sealed thing is a `sha256sum`-format list of every file, so it can be checked with `ots` and `sha256sum` alone
+- [x] Each snapshot commits to the one before, and names the git commit that is checked out
+- [x] Leaves out `.git`, what `.gitignore` says, common caches, and Unity / Unreal / Godot caches; `.cloverprintignore` overrules
+- [x] A folder can be one work or a collection; a work can be sealed file by file or as snapshots. Both are guessed and both can be switched
+- [x] Command-line tool (`cli/`): `seal`, `status`, `upgrade`, `verify`, on the same library and the same folders as the app
+- [x] Ask Carmen checks snapshots (proof, then every listed file) and shows one trail per work
+- [x] Previews for audio and text files; wording no longer assumes art
+- [ ] Run the tool on Windows and macOS (so far only tested on Linux)
+- [ ] A tested GitHub Action that seals on every push (a sketch is in SNAPSHOTS.md)
+- [ ] Publish the tool to npm (see [NPM.md](NPM.md))
+- [ ] New website and README screenshots that show a project next to an artwork
+- [ ] Read git's own tree, so a snapshot can say whether the files are exactly the commit's
+
 ### v2: toggles
 - [ ] Compare two stages, timeline scrubber
 - [ ] Tags + search, `notes.md` editor
 - [ ] Command palette (Ctrl+P), shortcuts, right-click menus
 - [ ] Post-ready copy: web size, watermark, strip GPS, "do not train" metadata
 - [ ] Proof pack zip, DMCA takedown letter
-- [ ] Optional artist key (signs cards, short code for her bio)
+- [ ] Optional maker's key (signs cards, short code for a bio)
 - [ ] Android share target
 
 ### Later
