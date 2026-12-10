@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync
 import { tmpdir } from 'node:os';
 import { join, basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { findChrome, sandboxFlags } from './cdp.mjs';
 
 const args = process.argv.slice(2);
 const sizeArg = args.indexOf('--size');
@@ -13,9 +14,10 @@ const [w, h] = sizeArg >= 0 ? args.splice(sizeArg, 2)[1].split('x').map(Number) 
 const out = resolve(args.shift());
 mkdirSync(out, { recursive: true });
 
-const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+const CHROME = findChrome();
+if (!CHROME) { console.error('Chrome not found. Set CHROME to the path of a Chrome or Chromium binary.'); process.exit(2); }
 const profile = mkdtempSync(join(tmpdir(), 'cp-shoot-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio',
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', ...sandboxFlags(),
   '--no-first-run', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
 let port;
 for (let i = 0; i < 100 && !port; i++) {

@@ -2,7 +2,7 @@
 // plus a tiny static server for the repo.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,22 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.png': 'image/png',
   '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
+
+// Chrome or Chromium, wherever this system keeps it. CHROME overrides.
+export function findChrome() {
+  return [
+    process.env.CHROME,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    '/snap/bin/chromium',
+  ].find((p) => p && existsSync(p) && statSync(p).isFile());
+}
+// Chrome refuses to sandbox itself when run as root (containers, CI).
+export const sandboxFlags = () => (process.getuid?.() === 0 ? ['--no-sandbox'] : []);
 
 export async function serve(root = ROOT, port = 0) {
   const server = createServer((req, res) => {
@@ -29,14 +45,12 @@ export async function serve(root = ROOT, port = 0) {
 
 // profileDir: pass a path to keep state (OPFS, IndexedDB) between runs.
 export async function launch({ profileDir = null, width = 1440, height = 900, scale = 1 } = {}) {
-  const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-    `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`].find((p) => existsSync(p));
-  if (!CHROME) throw new Error('chrome.exe not found');
+  const CHROME = findChrome();
+  if (!CHROME) throw new Error('Chrome not found. Set CHROME to the path of a Chrome or Chromium binary.');
   const temp = !profileDir;
   const profile = profileDir || mkdtempSync(join(tmpdir(), 'cloverprint-cdp-'));
   try { rmSync(join(profile, 'DevToolsActivePort')); } catch { /* first run */ }
-  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...sandboxFlags(),
     '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars',
     '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
   let port;

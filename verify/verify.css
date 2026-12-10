@@ -19,6 +19,9 @@
 .verdict.wait { background: #e8eef7; color: #3b5b8c; }
 .verdict.bad { background: var(--red-soft); color: var(--red); }
 .verdict.none { background: var(--amber-soft); color: #7a5214; }
+.verdict details { margin-top: 6px; }
+.verdict summary { cursor: pointer; font-weight: 600; }
+.chain p { margin: 8px 0 0; }
 .chain { background: var(--card); border-radius: 14px; padding: 16px 20px; box-shadow: var(--shadow); }
 .chain h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .chain ol { padding-left: 22px; margin: 10px 0 0; display: grid; gap: 6px; }

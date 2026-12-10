@@ -13,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync
 import { tmpdir } from 'node:os';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChrome, sandboxFlags } from './cdp.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SHOTS = process.argv.includes('--shots');
@@ -31,12 +32,10 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 
 // --- chrome on its own profile; port read from the profile, never guessed ---
-const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`].find((p) => existsSync(p));
-if (!CHROME) { console.error('chrome.exe not found'); process.exit(2); }
+const CHROME = findChrome();
+if (!CHROME) { console.error('Chrome not found. Set CHROME to the path of a Chrome or Chromium binary.'); process.exit(2); }
 const profile = mkdtempSync(join(tmpdir(), 'cloverprint-smoke-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, ...sandboxFlags(),
   '--no-first-run', '--no-default-browser-check', '--mute-audio', '--window-size=1400,900',
   '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
 
@@ -195,14 +194,94 @@ try {
     console.log('  saved scratch/03-clover-card.png');
   }
 
-  // 7. Spanish.
+  // 7. A project: a whole folder (a small game, with a .git inside) sealed as one snapshot.
+  await evaluate(`(async () => {
+    const root = await navigator.storage.getDirectory();
+    const put = async (dir, path, text) => {
+      const parts = path.split('/'); const name = parts.pop();
+      let d = dir; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+      const f = await d.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(text); await w.close();
+    };
+    const g = await root.getDirectoryHandle('Moth Game', { create: true });
+    await put(g, 'project.godot', 'config_version=5 ; ' + Math.random());
+    await put(g, 'src/player.gd', 'extends CharacterBody2D');
+    await put(g, 'README.md', '# Moth Game');
+    await put(g, '.gitignore', 'export/\\n');
+    await put(g, 'export/moth.exe', 'a build, left out by .gitignore');
+    await put(g, '.git/HEAD', 'ref: refs/heads/main\\n');
+    await put(g, '.git/refs/heads/main', '${'a'.repeat(40)}\\n');
+    return true;
+  })()`);
+  await evaluate('window.dispatchEvent(new Event("focus"))');
+  await until('[...document.querySelectorAll(".side-item .side-name")].some(e => e.textContent === "Moth Game")', 10000, 'project in the sidebar');
+  await evaluate('[...document.querySelectorAll(".side-item")].find(b => b.querySelector(".side-name").textContent === "Moth Game").click()');
+  const projectHead = await until('document.querySelector(".main .summary")?.textContent', 5000, 'project view');
+  check('a project folder is recognised, with its git commit', /4 files/.test(projectHead) && projectHead.includes('git commit aaaaaaaaaa on main'), projectHead);
+  check('the Seal button offers a snapshot', (await evaluate('document.querySelector(".topbar .primary").textContent')) === 'Seal a snapshot');
+  await evaluate('document.querySelector(".topbar .primary").click()');
+  const snapToast = await until(`(() => { const t = document.querySelector('#toast.show'); return t && /napshot|sealed:/i.test(t.textContent) && t.textContent; })()`, 60000, 'snapshot seal result');
+  check('a snapshot is sealed on the real calendars', /Sealed 1 snapshot/.test(snapToast), snapToast);
+  await until('document.querySelectorAll(".snap-row").length === 1', 10000, 'snapshot row');
+  const snap = await evaluate(`(async () => {
+    const root = await navigator.storage.getDirectory();
+    const d = await (await root.getDirectoryHandle('Moth Game')).getDirectoryHandle('cloverprint');
+    const t = JSON.parse(await (await (await d.getFileHandle('trail.json')).getFile()).text());
+    const st = t.stages[0];
+    const list = await (await (await (await d.getDirectoryHandle('snapshots')).getFileHandle(st.sha256 + '.sha256')).getFile()).text();
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(list)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const paths = list.split('\\n').filter(l => l && !l.startsWith('#')).map(l => l.slice(66));
+    return { kind: st.kind, files: st.files, commit: st.git.commit.length, listIsWhatWasSealed: digest === st.sha256, paths: paths.join(',') };
+  })()`);
+  check('the snapshot lists the project, minus what .gitignore leaves out',
+    snap.kind === 'snapshot' && snap.files === 4 && snap.commit === 40 && snap.listIsWhatWasSealed && snap.paths === '.gitignore,README.md,project.godot,src/player.gd', JSON.stringify(snap));
+  await evaluate('document.querySelector(".snap-row").click()');
+  const cmd = await until('document.querySelector(".detail .cmd")?.textContent', 5000, 'snapshot detail');
+  check('the snapshot shows how to check it without Cloverprint', cmd.includes('ots verify') && cmd.includes('sha256sum -c'));
+  const projectCard = await evaluate(`(async () => {
+    const { makeCard } = await import('/lib/card.js');
+    const art = window.__cp.state.scan.artworks.find(a => a.name === 'Moth Game');
+    return (await makeCard(art, location.origin + '/verify/')).size;
+  })()`);
+  check('a project gets a Clover Card too', projectCard > 10000, `${projectCard} bytes`);
+  await shot('03b-project.png');
+
+  // 8. Spanish.
   await evaluate('[...document.querySelectorAll(".topbar button")].find(b => b.textContent === "Español").click()');
   const es = await evaluate('document.querySelector(".topbar .primary").textContent');
   check('switches to Spanish', es.includes('sellado'), es);
 
-  // 8. Ask Carmen verifies a real 2015 Bitcoin proof.
+  // 9. Ask Carmen checks the project: the folder is dropped in, as a person would.
+  //    The page is in Spanish by now, so this reads the Spanish wording too.
   await goto(`${ORIGIN}/verify/`);
   await until('document.querySelector(".dropzone")', 10000, 'verify page');
+  await evaluate(`(async () => {
+    // A dropped folder arrives as a tree of entries; build the same tree from private storage.
+    const entryOf = (handle, name) => (handle.kind === 'file'
+      ? { isFile: true, name, file: (res, rej) => handle.getFile().then(res, rej) }
+      : { isFile: false, name, createReader: () => {
+        let done = false;
+        return { readEntries: (res, rej) => (async () => {
+          if (done) return res([]);
+          done = true;
+          const out = []; for await (const [n, h] of handle.entries()) out.push(entryOf(h, n));
+          res(out);
+        })().catch(rej) };
+      } });
+    const game = await (await navigator.storage.getDirectory()).getDirectoryHandle('Moth Game');
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    drop.dataTransfer = { items: [{ kind: 'file', webkitGetAsEntry: () => entryOf(game, 'Moth Game') }], files: [] };
+    document.querySelector('.dropzone').dispatchEvent(drop);
+    return true;
+  })()`);
+  const projectVerdict = await until('document.querySelector(".results .result")?.textContent', 60000, 'project verdict');
+  check('Ask Carmen matches the project to its snapshot', projectVerdict.includes('Instantánea de «Moth Game»') && projectVerdict.includes('Los 4 archivos que hay aquí coinciden con la lista') && /esperando a Bitcoin/.test(projectVerdict), projectVerdict.slice(0, 200));
+  const trailText = await evaluate('document.querySelector(".chain")?.textContent || ""');
+  check('Ask Carmen shows the project\'s trail', trailText.includes('Instantánea de 4 archivos') && trailText.includes('Hay 1 archivo más'), trailText.slice(0, 200));
+  await shot('03c-carmen-project.png');
+
+  // 10. Ask Carmen verifies a real 2015 Bitcoin proof.
+  await evaluate('document.querySelector(".results ~ button.ghost, .carmen > button.ghost").click()');
+  await until('document.querySelector(".dropzone") && !document.querySelector(".results")', 10000, 'verify page reset');
   const { root } = await S('DOM.getDocument', { depth: -1, pierce: true });
   const { nodeId } = await S('DOM.querySelector', { nodeId: root.nodeId, selector: '.dropzone input[type=file]:not([webkitdirectory])' });
   const fx = join(ROOT, 'test', 'fixtures');
@@ -213,7 +292,8 @@ try {
 } catch (e) {
   check('smoke run', false, e.message);
 } finally {
-  const real = problems.filter((p) => !/favicon/.test(p));
+  // A calendar answers "not yet" for a seal this fresh with a 404 the browser logs; that is the normal wait.
+  const real = problems.filter((p) => !/favicon/.test(p) && !/\/timestamp\/[0-9a-f]+/.test(p));
   check('no console errors, exceptions or failed requests', !real.length, real.slice(0, 5).join(' | '));
   cleanup();
   const failed = results.filter((r) => !r.ok).length;
