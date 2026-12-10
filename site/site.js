@@ -287,7 +287,7 @@ $$('#shot-tabs button').forEach((b) => b.addEventListener('click', () => {
 
 // Folder tree: highlight what Cloverprint writes.
 const tree = $('#tree');
-tree.innerHTML = tree.textContent.split('\n').map((l) => (/cloverprint\/|trail\.json|stamps|card\.png/.test(l) ? `<span class="hl">${l}</span>` : l)).join('\n');
+tree.innerHTML = tree.textContent.split('\n').map((l) => (/cloverprint\/|trail\.json|stamps|snapshots|card\.png/.test(l) ? `<span class="hl">${l}</span>` : l)).join('\n');
 
 applyLang();
 renderRewind(true);

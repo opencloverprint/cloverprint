@@ -1,12 +1,19 @@
 {
   "name": "cloverprint",
+  "version": "0.1.0",
+  "description": "Proof of when your work existed: art, games, code, writing, music. Free and open source.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
+  "bin": {
+    "cloverprint": "cli/cloverprint.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "node --test test/sha256.test.js test/ots.test.js test/trail.test.js",
+    "test": "node --test test/sha256.test.js test/ots.test.js test/trail.test.js test/ignore.test.js test/snapshot.test.js test/project.test.js test/check.test.js test/cli.test.js",
     "smoke": "node tools/smoke.mjs",
     "strings": "node tools/strings.mjs es"
-  },
-  "version": "0.1.0"
+  }
 }

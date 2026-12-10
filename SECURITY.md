@@ -10,7 +10,7 @@ Ordinary bugs (something crashes, looks wrong, or won't open) are fine as normal
 
 ## What we promise
 
-- Only file fingerprints (SHA-256 hashes) ever leave your device, and only to the OpenTimestamps calendar servers.
+- Only fingerprints (SHA-256 hashes) ever leave your device, and only to the OpenTimestamps calendar servers. For a project snapshot that is one fingerprint, of the file list. The list itself, with its file names, stays in your `cloverprint/` folder and goes only where you put that folder.
 - No analytics, no trackers, no third-party scripts or CDNs.
 - Every proof can be checked with the official OpenTimestamps tools, without Cloverprint.
 

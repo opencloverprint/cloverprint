@@ -1,42 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { sha256, toHex } from '../lib/sha256.js';
 import {
   parseDetached, serializeDetached, serializeTimestamp, fileTimestamp, merkleJoin, submit,
   upgrade, verifyBitcoin, summarize, Timestamp, OtsError,
 } from '../lib/ots.js';
+import { pythonParses } from './helpers/referee.js';
 
 const FIX = new URL('./fixtures/', import.meta.url);
 const read = (n) => new Uint8Array(readFileSync(new URL(n, FIX)));
 const LIVE = process.env.LIVE === '1';
-// The official python library is the referee. See docs/TESTING.md.
-const PY = process.env.OTS_PYTHON || 'C:/tmp/cloverprint-otsref/venv/Scripts/python.exe';
-
-function pythonParses(otsBytes) {
-  const dir = mkdtempSync(join(tmpdir(), 'cp-ots-'));
-  const f = join(dir, 'x.ots');
-  writeFileSync(f, otsBytes);
-  const script = [
-    'import sys',
-    'from opentimestamps.core.timestamp import DetachedTimestampFile',
-    'from opentimestamps.core.serialize import StreamDeserializationContext, StreamSerializationContext',
-    'import io',
-    'raw = open(sys.argv[1], "rb").read()',
-    'd = DetachedTimestampFile.deserialize(StreamDeserializationContext(io.BytesIO(raw)))',
-    'out = io.BytesIO()',
-    'd.serialize(StreamSerializationContext(out))',
-    'print(d.file_digest.hex())',
-    'print(len(list(d.timestamp.all_attestations())))',
-    'print("same" if out.getvalue() == raw else "different")',
-  ].join('\n');
-  return execFileSync(PY, ['-I', '-c', script, f], { encoding: 'utf8' }).trim().split(/\r?\n/);
-}
-
 const fixtures = readdirSync(FIX).filter((n) => n.endsWith('.ots'));
 
 for (const name of fixtures) {

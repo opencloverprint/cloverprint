@@ -1,11 +1,13 @@
 # Testing
 
 ```bash
-npm.cmd test              # unit tests: hashing, the .ots format, the vault
+npm.cmd test              # unit tests: hashing, the .ots format, the vault, snapshots, checking, the command-line tool
 LIVE=1 node --test test/ots.test.js   # also stamps on the real calendars and checks a real Bitcoin proof
 node tools/smoke.mjs      # the real app in headless Chrome (add --shots for screenshots in scratch/)
 node tools/strings.mjs es # every UI string has a Spanish translation
 ```
+
+On macOS and Linux it is plain `npm test`. The browser tools look for Chrome or Edge in the usual places; set `CHROME` to a Chrome or Chromium binary if they don't find one.
 
 ## The referee
 
@@ -17,7 +19,31 @@ C:/tmp/cloverprint-otsref/venv/Scripts/pip install opentimestamps-client
 # or point OTS_PYTHON at any python that has `opentimestamps` installed
 ```
 
+On macOS and Linux the tests use `python3` unless `OTS_PYTHON` says otherwise, so `pip install opentimestamps-client` into the environment you run them from, or:
+
+```bash
+python3 -m venv ~/.cache/cloverprint-otsref
+~/.cache/cloverprint-otsref/bin/pip install opentimestamps-client
+OTS_PYTHON=~/.cache/cloverprint-otsref/bin/python npm test
+```
+
+Snapshots have a second referee: the file list Cloverprint seals must be accepted by GNU `sha256sum -c`, awkward file names included. That test, and the ones that need a real `git`, are skipped where those commands aren't installed.
+
 On Windows, the `ots` *command* from that package currently crashes on import (python-bitcoinlib can't load OpenSSL). The library itself works, and the tests only use the library.
+
+## What the unit tests cover
+
+| File | What it checks |
+|---|---|
+| `sha256.test.js`, `ots.test.js` | Hashing and the `.ots` format, against the official library and real fixtures |
+| `trail.test.js` | The vault: stages, chaining, renames, moves, trash |
+| `ignore.test.js` | Which files a snapshot leaves out (`.gitignore` syntax, caches, engines) |
+| `snapshot.test.js` | The file list format, reading a real git repository |
+| `project.test.js` | Snapshots in the vault: chaining, changes, the fingerprint cache, one work or a collection |
+| `check.test.js` | Verification as Ask Carmen and the tool do it: genuine, waiting, forged, edited files |
+| `cli.test.js` | The command-line tool end to end, on real folders and a real git repository |
+
+None of them touch the network: `test/helpers/fakes.js` stands in for the calendars and the block explorers.
 
 ## Fixtures
 
@@ -31,8 +57,12 @@ It builds a throwaway vault in the browser's private storage (the folder picker 
 - checks the trail and the chain between stages;
 - renames a file;
 - renders the Clover Card;
+- adds a small game project with a `.git` folder, seals it as one snapshot, and checks that the list is what was sealed and that `.gitignore` was followed;
 - switches to Spanish;
+- drops the project folder into Ask Carmen and checks that every listed file matches;
 - verifies the 2015 Bitcoin proof in Ask Carmen through the real file input.
+
+A seal this fresh can't be confirmed yet, so the calendars answer "not found" when Ask Carmen asks. The browser logs that, and the run ignores exactly those lines.
 
 It fails on any console error or failed request.
 
