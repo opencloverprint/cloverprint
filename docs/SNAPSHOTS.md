@@ -2,6 +2,10 @@
 
 An artwork is a handful of files, and each one is a stage worth its own seal. A game, a code repository or a website is thousands of files that only make sense together. For those, Cloverprint seals a **snapshot**: one fingerprint for the whole folder as it is right now.
 
+<p align="center">
+  <img src="screens/app-project.png" alt="A game project in Cloverprint: three sealed snapshots, each naming a git commit, and what changed since the last one" width="900">
+</p>
+
 ## What a snapshot is
 
 A snapshot is a plain text file that lists every file in the project with its SHA-256 fingerprint. Cloverprint takes the fingerprint of *that list* and timestamps it, exactly as it would a single file. Change one byte in one file and the list changes, so its fingerprint no longer matches the proof.
@@ -145,6 +149,10 @@ sha256sum -c cloverprint/snapshots/<fingerprint>.sha256        # on macOS: shasu
 The first says when the list existed. The second says whether the files in front of you are the ones in the list. To check the commit as well, compare the `# git-commit:` line with `git rev-parse HEAD`, or look it up with `git log <commit>`.
 
 Or drop the whole folder into [Ask Carmen](https://opencloverprint.github.io/cloverprint/verify/): it does both steps on your device and explains the result. It reads only the files a snapshot lists; anything else in the folder is counted but not opened.
+
+<p align="center">
+  <img src="screens/ask-carmen-project.png" alt="Ask Carmen checking a game project: the trail of three snapshots, and every file matching the latest one" width="620">
+</p>
 
 ## What a snapshot proves, and what it doesn't
 

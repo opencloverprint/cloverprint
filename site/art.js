@@ -1,153 +1,79 @@
-// "Moth Queen": a sample illustration drawn by code in six stages, the way an
-// artist builds a piece. It's used for the landing page's rewind and for the
-// reference screenshots. No AI involved: every shape is written out below.
+// The sample work on the landing page and in the reference screenshots:
+// Georges Seurat's studies for "A Sunday on La Grande Jatte — 1884" and the
+// finished painting. Real stages of a real work, from the Art Institute of
+// Chicago's open-access collection (public domain, CC0).
+//
+// The files in site/art/ are the museum's own JPEGs at its standard 843 px
+// width, exactly as its image server sent them: not edited, not re-encoded.
+// Each sha256 below is that file's fingerprint; test/art.test.js checks them,
+// so the fingerprints the page shows are the real ones. See site/art/CREDITS.md.
 
-const W = 800, H = 1000;
-
-export const STAGES = [
-  { key: 'thumb', name: '01 thumbnail.png', label: 'Thumbnail', es: 'Miniatura', day: 2 },
-  { key: 'sketch', name: '02 sketch.png', label: 'Sketch', es: 'Boceto', day: 4 },
-  { key: 'lines', name: '03 lines.png', label: 'Line art', es: 'Entintado', day: 6 },
-  { key: 'flats', name: '04 flats.png', label: 'Flat colours', es: 'Colores planos', day: 9 },
-  { key: 'shading', name: '05 shading.png', label: 'Shading', es: 'Sombreado', day: 11 },
-  { key: 'final', name: '06 final.png', label: 'Final', es: 'Final', day: 14 },
-];
-
-// Seeded randomness, so every render of a stage is identical.
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-function jitter(d, amount, rand) {
-  return d.replace(/-?\d+(\.\d+)?/g, (n) => (parseFloat(n) + (rand() - 0.5) * 2 * amount).toFixed(1));
-}
-
-// ---- geometry (left half; mirrored for the right) ----
-const UPPER = 'M392 452 C330 360 220 286 140 300 C78 312 70 380 104 430 C140 482 250 532 392 528 Z';
-const LOWER = 'M394 540 C320 548 226 600 214 664 C204 724 252 760 300 742 C350 722 384 650 396 600 Z';
-const UPPER_INNER = 'M370 462 C318 398 238 346 172 350 C130 354 122 394 146 426 C178 466 270 506 370 506 Z';
-const VEINS = [
-  'M392 470 C320 430 230 380 150 352', 'M392 486 C320 470 230 452 120 410',
-  'M392 500 C330 500 250 500 160 470', 'M396 560 C340 590 280 640 240 700',
-  'M396 572 C360 620 330 680 300 730',
-];
-const BODY = 'M400 410 C424 410 430 470 428 540 C426 610 414 650 400 652 C386 650 374 610 372 540 C370 470 376 410 400 410 Z';
-const HEAD = { cx: 400, cy: 396, r: 28 };
-const ANTENNA = 'M392 374 C380 330 350 290 312 270 M312 270 C304 266 298 274 306 280';
-const MOON = { cx: 400, cy: 330, r: 230 };
-const SPOTS = [{ cx: 214, cy: 412, r: 40 }, { cx: 286, cy: 668, r: 24 }];
-const STEMS = [
-  { d: 'M150 1000 C160 900 150 820 120 760', leaves: [[138, 900, -30], [128, 830, 25], [122, 780, -40]] },
-  { d: 'M250 1000 C248 930 268 880 300 840', leaves: [[252, 950, 30], [262, 896, -20], [288, 852, 40]] },
-  { d: 'M660 1000 C650 910 672 840 700 790', leaves: [[656, 940, -35], [664, 870, 30], [690, 806, -25]] },
-  { d: 'M560 1000 C570 940 556 890 530 860', leaves: [[566, 952, 25], [552, 900, -35]] },
-];
-const LEAF = 'M0 0 C14 -10 34 -10 46 0 C34 10 14 10 0 0 Z';
-
-const mirror = (inner) => `<g>${inner}</g><g transform="translate(${W} 0) scale(-1 1)">${inner}</g>`;
-const leaves = (s, fill, stroke, sw, extra = '') => s.leaves.map(([x, y, a]) =>
-  `<path d="${LEAF}" transform="translate(${x} ${y}) rotate(${a}) scale(1.4)" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`).join('');
-
-const PAPER = '#f4efe4';
-const INK = '#2a2420';
-
-function thumb() {
-  const r = rng(7);
-  const blob = (d, fill, op) => `<path d="${jitter(d, 14, r)}" fill="${fill}" opacity="${op}"/>`;
-  return `<rect width="${W}" height="${H}" fill="${PAPER}"/>
-  <rect x="40" y="40" width="720" height="920" fill="none" stroke="#8a847a" stroke-width="3" opacity=".5"/>
-  <circle cx="${MOON.cx}" cy="${MOON.cy}" r="${MOON.r}" fill="#cfc8bb" opacity=".7"/>
-  ${mirror(blob(UPPER, '#6e675d', 0.75) + blob(LOWER, '#6e675d', 0.65))}
-  ${blob(BODY, '#4a443c', 0.9)}
-  <rect x="40" y="840" width="720" height="120" fill="#7d776c" opacity=".55"/>`;
-}
-
-function sketch() {
-  const r = rng(11);
-  const pass = (d, n, amt, w = 1.6) => Array.from({ length: n }, () =>
-    `<path d="${jitter(d, amt, r)}" fill="none" stroke="#5b5650" stroke-width="${w}" stroke-linecap="round" opacity=".55"/>`).join('');
-  const circle = (c, n) => Array.from({ length: n }, () => {
-    const dx = (r() - 0.5) * 8, dy = (r() - 0.5) * 8, dr = (r() - 0.5) * 8;
-    return `<circle cx="${c.cx + dx}" cy="${c.cy + dy}" r="${c.r + dr}" fill="none" stroke="#5b5650" stroke-width="1.4" opacity=".45"/>`;
-  }).join('');
-  return `<rect width="${W}" height="${H}" fill="${PAPER}"/>
-  ${circle(MOON, 3)}
-  ${mirror(pass(UPPER, 3, 7) + pass(LOWER, 3, 7) + pass(UPPER_INNER, 2, 6, 1.2) + SPOTS.map((s) => circle(s, 2)).join(''))}
-  ${pass(BODY, 3, 5)}${circle(HEAD, 2)}${mirror(pass(ANTENNA, 2, 4))}
-  ${STEMS.map((s) => pass(s.d, 2, 6) + leaves(s, 'none', '#5b5650', 1.3, 'opacity=".5"')).join('')}
-  <path d="M60 940 C200 930 600 930 740 942" stroke="#5b5650" stroke-width="1.4" fill="none" opacity=".4"/>`;
-}
-
-function lines(withFill) {
-  const st = `fill="none" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"`;
-  const thin = `fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"`;
-  const f = withFill || {};
-  const wing = (d, fill) => `<path d="${d}" fill="${fill || 'none'}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`;
-  return `
-  <circle cx="${MOON.cx}" cy="${MOON.cy}" r="${MOON.r}" fill="${f.moon || 'none'}" stroke="${INK}" stroke-width="2.4"/>
-  ${STEMS.map((s) => `<path d="${s.d}" ${st}/>` + leaves(s, f.leaf || 'none', INK, 2.2)).join('')}
-  ${mirror(
-    wing(UPPER, f.upper) + wing(LOWER, f.lower)
-    + `<path d="${UPPER_INNER}" fill="${f.inner || 'none'}" stroke="${INK}" stroke-width="2"/>`
-    + VEINS.map((v) => `<path d="${v}" ${thin}/>`).join('')
-    + SPOTS.map((s) => `<circle cx="${s.cx}" cy="${s.cy}" r="${s.r}" fill="${f.spot || 'none'}" stroke="${INK}" stroke-width="2.6"/>
-       <circle cx="${s.cx}" cy="${s.cy}" r="${s.r * 0.45}" fill="${f.pupil || 'none'}" stroke="${INK}" stroke-width="2"/>`).join('')
-    + `<path d="${ANTENNA}" ${st}/>`)}
-  <path d="${BODY}" fill="${f.body || 'none'}" stroke="${INK}" stroke-width="3.2"/>
-  ${[450, 490, 530, 570, 610].map((y) => `<path d="M${380 + (y - 450) / 20} ${y} Q400 ${y + 8} ${420 - (y - 450) / 20} ${y}" ${thin}/>`).join('')}
-  <circle cx="${HEAD.cx}" cy="${HEAD.cy}" r="${HEAD.r}" fill="${f.body || 'none'}" stroke="${INK}" stroke-width="3.2"/>`;
-}
-
-const FLATS = {
-  moon: '#efe0b8', upper: '#d99a3c', lower: '#c2662f', inner: '#e8b75a', spot: '#2f7f7a',
-  pupil: '#1d2b3a', body: '#6b4a3a', leaf: '#3f6f55',
+export const SOURCE = {
+  artist: 'Georges Seurat',
+  museum: 'The Art Institute of Chicago',
+  license: 'CC0 1.0',
+  page: (id) => `https://www.artic.edu/artworks/${id}`,
+  image: (imageId) => `https://www.artic.edu/iiif/2/${imageId}/full/843,/0/default.jpg`,
 };
 
-function flats() {
-  return `<rect width="${W}" height="${H}" fill="#26305a"/>${lines(FLATS)}`;
-}
+// In the order of the museum's own dating. The four 1884 studies carry no
+// finer date than the year, so their order among themselves is ours.
+export const STAGES = [
+  {
+    file: '01-trees.jpg', name: '01 trees.jpg', label: 'Study of trees', es: 'Estudio de árboles', date: '1884',
+    title: 'Trees (study for La Grande Jatte)', medium: 'Black Conté crayon on white laid paper',
+    width: 843, height: 1096, sha256: '690427466241fb12dd3f355b673b8c3172aee664276cb1f82ce31a8491f6a0f6',
+    id: 154022, imageId: 'd5ebfc97-c87c-b3ae-816f-5c8b519a082c', credit: 'Helen Regenstein Collection', ref: '1966.184',
+  },
+  {
+    file: '02-tree-trunks.jpg', name: '02 tree trunks.jpg', label: 'Study of trunks', es: 'Estudio de troncos', date: '1884',
+    title: 'Tree Trunks (study for La Grande Jatte)', medium: 'Black Conté crayon on ivory laid paper',
+    width: 843, height: 652, sha256: 'de14a39803332c4c49cf2aec0789321f7738f7fa2909f278765e0aac4168916c',
+    id: 69697, imageId: '630b093e-f171-764c-6cc7-4bbfb009f789', credit: 'Helen Regenstein Collection', ref: '1987.184',
+  },
+  {
+    file: '03-oil-sketch.jpg', name: '03 oil sketch.jpg', label: 'Oil sketch', es: 'Boceto al óleo', date: '1884',
+    title: 'Oil Sketch for "A Sunday on La Grande Jatte — 1884"', medium: 'Oil on panel',
+    width: 843, height: 516, sha256: '05268a9f7af0e647a4e67a52d7539bd2cdff2ede15f3ce0656ed2b5086d9479c',
+    id: 61616, imageId: '081be15c-8812-c174-eeb2-cf318a2e67cf', credit: 'Gift of Mary and Leigh Block', ref: '1981.15',
+  },
+  {
+    file: '04-woman-walking.jpg', name: '04 woman walking.jpg', label: 'Woman walking', es: 'Mujer caminando', date: '1884',
+    title: 'Woman Walking with a Parasol (study for La Grande Jatte)', medium: 'Conté crayon on cream laid paper',
+    width: 843, height: 1083, sha256: '0cb1fad40536ad0ecc5f5b3f52e5fa37a34a66a1a4058c1fae9b4562589dd61d',
+    id: 150774, imageId: 'c9c9d040-c715-9cc7-bf5d-b3e8d03690ba', credit: 'Bequest of Abby Aldrich Rockefeller', ref: '1999.8',
+  },
+  {
+    file: '05-seated-woman.jpg', name: '05 seated woman.jpg', label: 'Seated woman', es: 'Mujer sentada', date: '1884/85',
+    title: 'Seated Woman with a Parasol (study for La Grande Jatte)', medium: 'Black Conté crayon on ivory laid paper',
+    width: 843, height: 1269, sha256: 'b438cdc65c744b1c675c3482e93c5f11ad720ee5f7ee6626dbd60437a9b55532',
+    id: 150773, imageId: '8769be30-7bda-37f2-16a8-30e5396d47dc', credit: 'Bequest of Abby Aldrich Rockefeller', ref: '1999.7',
+  },
+  {
+    file: '06-final.jpg', name: '06 final.jpg', label: 'Final painting', es: 'Pintura final', date: '1884–86',
+    title: 'A Sunday on La Grande Jatte — 1884', medium: 'Oil on canvas',
+    width: 843, height: 565, sha256: '90197c037e6041fcae1c35606b921b5b626d868c2ff21cd653edb640b3f6e2dd',
+    id: 27992, imageId: '2d484387-2509-5e8e-2c43-22f9981972eb', credit: 'Helen Birch Bartlett Memorial Collection', ref: '1926.224',
+  },
+];
 
-const DEFS = `<defs>
-  <radialGradient id="moonG" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fff6dc"/><stop offset=".7" stop-color="#efdcae"/><stop offset="1" stop-color="#d9c08a"/></radialGradient>
-  <radialGradient id="skyG" cx="50%" cy="32%" r="80%"><stop offset="0" stop-color="#3a4a85"/><stop offset=".55" stop-color="#1f2850"/><stop offset="1" stop-color="#121733"/></radialGradient>
-  <radialGradient id="glowG" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ffe9b0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>
-  <linearGradient id="upperG" x1="1" y1=".5" x2="0" y2=".2"><stop offset="0" stop-color="#b8752a"/><stop offset=".5" stop-color="#e3a84a"/><stop offset="1" stop-color="#f2c56a"/></linearGradient>
-  <linearGradient id="lowerG" x1="1" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#9c4a22"/><stop offset="1" stop-color="#d77b3a"/></linearGradient>
-  <radialGradient id="spotG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#57b3a9"/><stop offset="1" stop-color="#1f5d5a"/></radialGradient>
-  <linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3127"/><stop offset=".5" stop-color="#8a634d"/><stop offset="1" stop-color="#4a3127"/></linearGradient>
-  <linearGradient id="leafG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b7357"/><stop offset="1" stop-color="#7fb894"/></linearGradient>
-  <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121733" stop-opacity="0"/><stop offset="1" stop-color="#0b0f24" stop-opacity=".7"/></linearGradient>
-</defs>`;
+// Two more works by Seurat, so the sample vault in the screenshots looks lived in.
+// The website itself doesn't load these.
+export const EXTRAS = [
+  {
+    file: 'bathers-final-study.jpg', date: '1883',
+    title: 'Final Study for "Bathers at Asnières"', medium: 'Oil on panel',
+    width: 843, height: 526, sha256: '17bc6959a1c30451ee54e351e116aecf8bfe50b4853004c26fa1d31a1b3e81bc',
+    id: 20199, imageId: '1db67905-d421-95bf-1e91-4b60dd776886', credit: 'Gift of the Adele R. Levy Fund, Inc.', ref: '1962.578',
+  },
+  {
+    file: 'woman-with-a-muff.jpg', date: 'c. 1884',
+    title: 'Woman with a Muff', medium: 'Black Conté crayon, with erasing, on ivory laid paper',
+    width: 843, height: 1095, sha256: '5941589c6288b4572025b65b2ff60b825a775c5b0eb33dd67989020564fafc4e',
+    id: 87159, imageId: '32b02a7c-7295-2def-86cc-b54de95ee7c4', credit: 'Gift of Robert Allerton', ref: '1926.716',
+  },
+];
 
-function shading(final) {
-  const fills = {
-    moon: 'url(#moonG)', upper: 'url(#upperG)', lower: 'url(#lowerG)', inner: '#f0c066',
-    spot: 'url(#spotG)', pupil: '#16202c', body: 'url(#bodyG)', leaf: 'url(#leafG)',
-  };
-  const r = rng(23);
-  const stars = final ? Array.from({ length: 70 }, () => {
-    const x = r() * W, y = r() * 760, s = r() * 1.8 + 0.4;
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s.toFixed(2)}" fill="#fff8e6" opacity="${(0.35 + r() * 0.6).toFixed(2)}"/>`;
-  }).join('') : '';
-  const scales = final ? mirror(Array.from({ length: 46 }, () => {
-    const t = r(), x = 150 + t * 220, y = 330 + r() * 170 + (1 - t) * 40;
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.5 + r() * 2.5).toFixed(1)}" fill="#fff2c8" opacity=".45"/>`;
-  }).join('')) : '';
-  const craters = `<circle cx="330" cy="260" r="26" fill="#d8c18f" opacity=".45"/><circle cx="470" cy="210" r="16" fill="#d8c18f" opacity=".4"/><circle cx="520" cy="420" r="34" fill="#d8c18f" opacity=".35"/>`;
-  return `${DEFS}<rect width="${W}" height="${H}" fill="url(#skyG)"/>
-  ${final ? `<circle cx="${MOON.cx}" cy="${MOON.cy}" r="${MOON.r + 120}" fill="url(#glowG)"/>` : ''}
-  ${stars}
-  ${lines(fills)}
-  ${craters}
-  ${mirror(`<path d="${UPPER}" fill="#000" opacity=".12" transform="translate(6 10)"/>`)}
-  ${scales}
-  ${final ? `<rect y="780" width="${W}" height="220" fill="url(#groundG)"/>
-    ${mirror('<path d="M300 380 C270 360 230 352 200 360" stroke="#fff6dc" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>')}
-    <circle cx="392" cy="388" r="5" fill="#fff6dc" opacity=".8"/>` : ''}`;
-}
-
-const RENDER = { thumb, sketch, lines: () => `<rect width="${W}" height="${H}" fill="${PAPER}"/>${lines()}`, flats, shading: () => shading(false), final: () => shading(true) };
-
-export function stageSvg(i, attrs = '') {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${attrs}>${RENDER[STAGES[i].key]()}</svg>`;
-}
+// Works in the browser and in Node (as a file: URL).
+export const artUrl = (file) => new URL(`./art/${file}`, import.meta.url).href;
+export const stageUrl = (i) => artUrl(STAGES[i].file);

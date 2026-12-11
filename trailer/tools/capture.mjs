@@ -48,7 +48,7 @@ try {
     const f = join(ART, `stage-${i + 1}.png`);
     if (existsSync(f)) continue;
     const b64 = await page.eval(`(async () => {
-      const { stageSvg } = await import('/site/art.js');
+      const { stageSvg } = await import('/trailer/tools/moth-art.js');
       const img = new Image();
       img.src = URL.createObjectURL(new Blob([stageSvg(${i}, 'width="1600" height="2000"')], { type: 'image/svg+xml' }));
       await img.decode();
@@ -63,7 +63,7 @@ try {
   const fresh = await page.eval(`(async () => {
     const root = await navigator.storage.getDirectory();
     for await (const [n] of root.entries()) if (n === 'Moth Queen') return false;
-    const { STAGES, stageSvg } = await import('/site/art.js');
+    const { STAGES, stageSvg } = await import('/trailer/tools/moth-art.js');
     const toPng = async (svg) => {
       const img = new Image();
       img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));

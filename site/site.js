@@ -1,13 +1,12 @@
 // The landing page's moving parts. Everything runs locally; this page's
 // security policy blocks all network requests (connect-src 'none').
-import { STAGES, stageSvg } from './art.js';
+import { STAGES, stageUrl } from './art.js';
 import { sha256, sha256Blob, toHex } from '../lib/sha256.js';
 import { ES } from './i18n-site.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const enc = new TextEncoder();
 
 // ---------- language ----------
 let lang = (() => {
@@ -32,45 +31,57 @@ $('#lang').addEventListener('click', () => {
 });
 
 // ---------- the artwork ----------
-const svgs = STAGES.map((_, i) => stageSvg(i));
-const urls = svgs.map((s) => URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' })));
-const hashes = svgs.map((s) => toHex(sha256(enc.encode(s))));
-const DATES = STAGES.map((s) => new Date(Date.UTC(2026, 2, s.day, 9 + s.day % 5, 12 + s.day * 3)));
-const fmtDay = (d) => d.toLocaleDateString(lang === 'es' ? 'es-MX' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Seurat's studies and the finished painting: real files, served from site/art/.
+// This page can't read their bytes back (connect-src 'none'), so the
+// fingerprints come from art.js, where a test checks them against the files.
+const urls = STAGES.map((_, i) => stageUrl(i));
+const hashes = STAGES.map((s) => s.sha256);
 const stageLabel = (i) => (lang === 'es' ? STAGES[i].es : STAGES[i].label);
-const short = (h) => `${h.slice(0, 4)} ${h.slice(4, 8)} … ${h.slice(-8, -4)} ${h.slice(-4)}`;
 
-// Hero: a fanned deck of the six stages, final on top.
+// Hero: the finished painting in front, the studies behind it, peeking out.
+// Where each study rests, in percent of the hero box: [left, top, width, tilt in degrees].
+const REST = [[30, 1, 39, 2.5], [45, 13, 52, -3], [3, 21, 56, 2], [1, 3, 40, -5], [61, 0, 37, 5]];
 const fan = $('#fan');
 STAGES.forEach((s, i) => {
   const card = document.createElement('div');
-  card.className = 'fan-card';
-  card.innerHTML = `<img src="${urls[i]}" alt="">`;
+  card.className = i === 5 ? 'fan-card fan-final' : 'fan-card';
+  const img = document.createElement('img');
+  img.src = urls[i]; img.alt = ''; img.width = s.width; img.height = s.height;
+  card.append(img);
   card.style.zIndex = i;
-  card.style.transform = 'none';
+  if (i < 5) {
+    const [left, top, width] = REST[i];
+    Object.assign(card.style, { left: `${left}%`, top: `${top}%`, width: `${width}%` });
+    // Starts tucked behind the painting, then slides up into view.
+    if (!reduced) Object.assign(card.style, { transform: 'translateY(46%) scale(.86)', opacity: '0' });
+    else card.style.transform = `rotate(${REST[i][3]}deg)`;
+  }
   fan.append(card);
 });
-requestAnimationFrame(() => setTimeout(() => {
-  $$('.fan-card').forEach((c, i) => {
-    const k = 5 - i; // final (k = 0) stays upright on top; earlier stages fan out to the right
-    c.style.transform = reduced ? 'none' : `translate(${k * 12}px, ${-k * 4}px) rotate(${k * 2.6}deg)`;
-    c.style.opacity = String(1 - k * 0.06);
-  });
-}, 250));
+if (!reduced) {
+  requestAnimationFrame(() => setTimeout(() => {
+    $$('.fan-card').forEach((c, i) => {
+      if (i === 5) return;
+      c.style.transform = `rotate(${REST[i][3]}deg)`;
+      c.style.opacity = '1';
+    });
+  }, 250));
+}
 $('#travel-art')?.setAttribute('href', urls[5]);
 
 // ---------- rewind (sticky, scroll-driven) ----------
 const stack = $('#stack');
 urls.forEach((u, i) => {
   const img = document.createElement('img');
-  img.src = u; img.alt = '';
+  img.src = u; img.alt = STAGES[i].title;
+  img.width = STAGES[i].width; img.height = STAGES[i].height;
   img.dataset.i = i;
   stack.append(img);
 });
 const timeline = $('#timeline');
 let current = -1;
 function renderTimeline() {
-  timeline.innerHTML = STAGES.map((s, i) => `<li data-i="${i}"><span class="node"></span><span>${stageLabel(i)}</span><span class="when">${fmtDay(DATES[i])}</span></li>`).join('');
+  timeline.innerHTML = STAGES.map((s, i) => `<li data-i="${i}"><span class="node"></span><span>${stageLabel(i)}</span><span class="when">${STAGES[i].date}</span></li>`).join('');
 }
 function renderRewind(force = false) {
   const sec = $('#rewind');
@@ -90,19 +101,19 @@ function renderRewind(force = false) {
   let title, sub;
   if (idx === 5) {
     title = tr('rw.t5', 'This is what a thief has.');
-    sub = tr('rw.s5', 'One finished file, copied from your post. Nothing before it.');
+    sub = tr('rw.s5', 'One finished picture. Nothing before it.');
   } else if (idx === 0) {
-    title = tr('rw.t0', 'All the way back to the first thumbnail.');
-    sub = tr('rw.s0', 'Six stages, each sealed before the next existed. Nobody can fake this after the fact.');
+    title = tr('rw.t0', 'All the way back to the first studies.');
+    sub = tr('rw.s0', 'Georges Seurat kept his studies. Seal your own stages as you make them, and each one carries a public date nobody can fake afterwards.');
   } else {
-    title = tr('rw.tn', 'This is what you have.');
-    sub = tr('rw.sn', '{stage}, sealed on {date}, days before the final existed.')
-      .replace('{stage}', stageLabel(idx)).replace('{date}', fmtDay(DATES[idx]));
+    title = tr('rw.tn', 'This is what the artist has.');
+    sub = tr('rw.sn', '{stage}, {date}: made before the finished painting existed.')
+      .replace('{stage}', stageLabel(idx)).replace('{date}', STAGES[idx].date);
   }
   $('#rw-title').textContent = title;
   $('#rw-sub').textContent = sub;
   $('#stamp-stage').textContent = `${String(idx + 1).padStart(2, '0')} · ${stageLabel(idx)}`;
-  $('#stamp-date').textContent = (lang === 'es' ? 'sellado ' : 'sealed ') + fmtDay(DATES[idx]);
+  $('#stamp-date').textContent = STAGES[idx].date;
   $('#stamp-fp').textContent = hashes[idx];
 }
 addEventListener('scroll', () => renderRewind(), { passive: true });
@@ -191,14 +202,14 @@ drop.addEventListener('drop', (e) => {
 const pa = $('#px-a'), pb = $('#px-b');
 const ga = pa.getContext('2d', { willReadFrequently: true }), gb = pb.getContext('2d', { willReadFrequently: true });
 let ring;
+// A square of the finished painting, in the file's own pixels: the couple on the right.
+const PX_CROP = { x: 470, y: 150, size: 240 };
 async function pixelDemo() {
   const img = new Image();
-  // Explicit size, so the crop below is in the artwork's own pixels.
-  img.src = URL.createObjectURL(new Blob([stageSvg(5, 'width="800" height="1000"')], { type: 'image/svg+xml' }));
+  img.src = urls[5];
   await img.decode();
-  // A crop around the moth's left eyespot.
   ga.imageSmoothingEnabled = true;
-  ga.drawImage(img, 120, 330, 200, 200, 0, 0, 160, 160);
+  ga.drawImage(img, PX_CROP.x, PX_CROP.y, PX_CROP.size, PX_CROP.size, 0, 0, 160, 160);
   change();
 }
 function change() {
@@ -251,7 +262,7 @@ diagram.addEventListener('reveal', () => { if (!traveling) { traveling = true; s
 // ---------- chain ----------
 function renderChain() {
   $('#chain-row').innerHTML = STAGES.map((s, i) => `<div class="link-card">
-    <img src="${urls[i]}" alt="${stageLabel(i)}" loading="lazy">
+    <div class="lc-art"><img src="${urls[i]}" alt="${s.title.replace(/"/g, '&quot;')}" width="${s.width}" height="${s.height}" loading="lazy"></div>
     <div class="lc-name">${String(i + 1).padStart(2, '0')} · ${stageLabel(i)}</div>
     <code>${lang === 'es' ? 'huella' : 'print'} ${hashes[i].slice(0, 8)}…</code>
     <code class="prev">${i ? `↳ ${lang === 'es' ? 'enlaza' : 'links'} ${hashes[i - 1].slice(0, 8)}…` : (lang === 'es' ? '↳ el inicio' : '↳ the start')}</code>
@@ -263,6 +274,7 @@ function renderChain() {
 // ---------- showcase tabs ----------
 const SHOTS = {
   'app-vault': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'The Cloverprint vault: six sealed stages of an artwork', es: 'La bóveda de Cloverprint: seis etapas selladas de una obra' },
+  'app-project': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'A game project in Cloverprint: three sealed snapshots, each naming a git commit, and what changed since the last one', es: 'Un proyecto de juego en Cloverprint: tres instantáneas selladas, cada una con su commit de git, y lo que cambió desde la última' },
   'app-new-work': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'A new artwork with a file waiting to be sealed', es: 'Una obra nueva con un archivo por sellar' },
   'ask-carmen': { url: 'opencloverprint.github.io/cloverprint/verify/', alt: 'Ask Carmen checking the trail of an artwork', es: 'Pregúntale a Carmen revisando el historial de una obra' },
   'app-welcome': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'The Cloverprint welcome screen', es: 'La pantalla de bienvenida de Cloverprint' },

@@ -66,6 +66,10 @@ A project has too many files to seal one by one, and they only make sense togeth
 
 In a git repository the snapshot also names the commit that is checked out. A commit id covers the whole history behind it, so one seal dates that history too.
 
+<p align="center">
+  <img src="docs/screens/app-project.png" alt="A game project in Cloverprint: three sealed snapshots, each naming a git commit, and what changed since the last one" width="900">
+</p>
+
 In the app, open the project folder and press Seal. From a terminal (Node 20 or newer, nothing to install):
 
 ```bash
@@ -152,7 +156,7 @@ No build step and no dependencies. Serve the folder with any static server and o
 - Offline build and release: `node tools/release.mjs`, see [docs/RELEASING.md](docs/RELEASING.md).
 - Security reports: [SECURITY.md](SECURITY.md).
 
-The sample artwork in the screenshots and on the website, "Moth Queen", is drawn by code in [site/art.js](site/art.js), not by AI.
+The sample artwork in the screenshots and on the website is by Georges Seurat: four studies, the oil sketch and the finished *A Sunday on La Grande Jatte — 1884*. They are real stages of a real work, from the Art Institute of Chicago's open-access collection, and they are in the public domain (CC0), not under this project's license. The files are the museum's own, unedited; each is credited in [site/art/CREDITS.md](site/art/CREDITS.md). No AI is involved anywhere.
 
 ## License
 

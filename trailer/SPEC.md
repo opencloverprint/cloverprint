@@ -17,7 +17,7 @@ The film lives in two worlds, both taken from the subject, plus the brand's own 
 ## OBJECTS
 
 - **The stolen post:** a phone (1080 x 2220 at 0.42 scale, 44 px corner radius, 14 px black bezel) showing an invented, neutral feed post: avatar circle, handle `@not_the_artist`, "2m", the final artwork, a heart count. No real platform's UI, logo or layout.
-- **The six stages:** the real files from `site/art.js`, rendered to PNG at 1600 x 2000.
+- **The six stages:** the files from `trailer/tools/moth-art.js`, rendered to PNG at 1600 x 2000.
 - **The date stamp:** a dark chip (#121733 at 82%, 12 px radius) with the stage name in Inter 700 and the date in Inter 700 green-tinted #9fd3ae, the same as the website's rewind stamp.
 - **The vault:** the real app, Moth Queen open, six tiles. Captured in three real states: before sealing ("Seal 6 new files"), sealed and waiting, and confirmed in Bitcoin (recaptured once the seals confirm; until then the board shows "waiting").
 - **The cursor:** a black macOS-style arrow at 5% of frame height, entering from off-screen; its click causes the next change on the same frame.
@@ -69,4 +69,6 @@ The film lives in two worlds, both taken from the subject, plus the brand's own 
 - Frame 1170: the end card holds still; the URL is inside the title-safe box.
 - Throughout: nothing green except seals, the verdict and the mark.
 
-The sample art is "Moth Queen", drawn by code in `site/art.js`. The end card's fine print says so.
+The sample art is "Moth Queen", drawn by code in `trailer/tools/moth-art.js`. The end card's fine print says so.
+
+> **Out of date (December 2026).** The website and the screenshots no longer use "Moth Queen": they show Georges Seurat's studies for *A Sunday on La Grande Jatte* and the finished painting (`site/art/`). This draft still uses the code-drawn art, and its "night" look is taken from it, so LOOK, OBJECTS and shots 1-4 and 8 need redoing around the real artwork before the film is finished.
