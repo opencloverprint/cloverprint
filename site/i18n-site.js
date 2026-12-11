@@ -86,6 +86,7 @@ export const ES = {
   'sc.h2': 'Tu bóveda es solo una carpeta. Cloverprint es una ventana a ella.',
   'sc.lede': 'Como Obsidian, pero para lo que creas: explora, renombra, mueve y manda archivos a la papelera, y tus pruebas los siguen. Si borras la app mañana, cada prueba sigue en tus carpetas.',
   'sc.t1': 'Tu bóveda',
+  'sc.t5': 'Un proyecto de juego',
   'sc.t2': 'Obra nueva',
   'sc.t3': 'Pregúntale a Carmen',
   'sc.t4': 'Primera visita',

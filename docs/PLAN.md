@@ -83,7 +83,7 @@ moth-game/                   ← one project = one work
 - [ ] Run the tool on Windows and macOS (so far only tested on Linux)
 - [ ] A tested GitHub Action that seals on every push (a sketch is in SNAPSHOTS.md)
 - [ ] Publish the tool to npm (see [NPM.md](NPM.md))
-- [ ] New website and README screenshots that show a project next to an artwork
+- [x] New website and README screenshots that show a project next to an artwork (`tools/screens.mjs` now builds a sample game with real commits)
 - [ ] Read git's own tree, so a snapshot can say whether the files are exactly the commit's
 
 ### v2: toggles

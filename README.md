@@ -66,6 +66,10 @@ A project has too many files to seal one by one, and they only make sense togeth
 
 In a git repository the snapshot also names the commit that is checked out. A commit id covers the whole history behind it, so one seal dates that history too.
 
+<p align="center">
+  <img src="docs/screens/app-project.png" alt="A game project in Cloverprint: three sealed snapshots, each naming a git commit, and what changed since the last one" width="900">
+</p>
+
 In the app, open the project folder and press Seal. From a terminal (Node 20 or newer, nothing to install):
 
 ```bash

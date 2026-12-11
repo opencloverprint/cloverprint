@@ -88,7 +88,7 @@ test('two snapshots: both are checked, the later one is marked latest, the chain
   await sealAll(root);
   const r = await checkFiles(await dropped(root), world());
   assert.equal(r.items.length, 2);
-  const [first, second] = r.items;
+  const [second, first] = r.items; // the latest snapshot is listed first: it is the one the files should match
   assert.deepEqual([first.snapshot.latest, second.snapshot.latest], [false, true]);
   assert.deepEqual(first.files.changed, ['src/player.gd'], 'the older snapshot lists the older file');
   assert.equal(second.files.matched, 4);

@@ -17,4 +17,4 @@ The zip is deterministic: the same code gives the same bytes, so anyone can rebu
 
 ## Reference screenshots
 
-`node tools/screens.mjs` captures the real app with the "Moth Queen" sample vault. The vault lives in `scratch/screens-profile` and its seals are real, so rerunning it a few hours after the first run shows them confirmed in Bitcoin. Nothing is faked. `--reset` starts the vault over, which means new seals.
+`node tools/screens.mjs` captures the real app with the "Moth Queen" sample vault and a small sample game, "moth-game". The game's three commits are real ones, made with git in `scratch/sample-game`, and a snapshot is sealed after each. The vault lives in `scratch/screens-profile` and its seals are real, so rerunning it a few hours after the first run shows them confirmed in Bitcoin. Nothing is faked. `--reset` starts the vault over, which means new seals.

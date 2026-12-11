@@ -263,6 +263,7 @@ function renderChain() {
 // ---------- showcase tabs ----------
 const SHOTS = {
   'app-vault': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'The Cloverprint vault: six sealed stages of an artwork', es: 'La bóveda de Cloverprint: seis etapas selladas de una obra' },
+  'app-project': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'A game project in Cloverprint: three sealed snapshots, each naming a git commit, and what changed since the last one', es: 'Un proyecto de juego en Cloverprint: tres instantáneas selladas, cada una con su commit de git, y lo que cambió desde la última' },
   'app-new-work': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'A new artwork with a file waiting to be sealed', es: 'Una obra nueva con un archivo por sellar' },
   'ask-carmen': { url: 'opencloverprint.github.io/cloverprint/verify/', alt: 'Ask Carmen checking the trail of an artwork', es: 'Pregúntale a Carmen revisando el historial de una obra' },
   'app-welcome': { url: 'opencloverprint.github.io/cloverprint/app/', alt: 'The Cloverprint welcome screen', es: 'La pantalla de bienvenida de Cloverprint' },
