@@ -77,7 +77,11 @@ npx github:opencloverprint/cloverprint seal [folder]      # seal what's new (def
 npx github:opencloverprint/cloverprint status [folder]    # what is sealed, waiting or new
 npx github:opencloverprint/cloverprint upgrade [folder]   # ask whether waiting stamps reached Bitcoin
 npx github:opencloverprint/cloverprint verify [paths...]  # check proofs: a sealed folder, or files with their .ots
+npx github:opencloverprint/cloverprint watch [folder]     # keep sealing what changes, until stopped
+npx github:opencloverprint/cloverprint hook [repository]  # seal every git commit from now on
 ```
+
+`watch` and `hook` are described in [AUTOSEAL.md](AUTOSEAL.md).
 
 From a clone of this repository it is `node cli/cloverprint.mjs …`. It isn't on npm yet (see [NPM.md](NPM.md)).
 
@@ -99,6 +103,8 @@ git add cloverprint && git commit -m "Seal: Bitcoin confirmations"
 ```
 
 The commit that adds the proofs is a new commit, but its files are the sealed ones, so Cloverprint doesn't ask for another snapshot of it. Only different files call for a new seal.
+
+To skip the `seal` step, run `cloverprint hook` once in the repository: every commit is then sealed in the background ([AUTOSEAL.md](AUTOSEAL.md)). Committing the proofs is still yours to do.
 
 Three things to know:
 

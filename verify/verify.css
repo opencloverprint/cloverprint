@@ -34,3 +34,10 @@
 .explain ul { display: grid; gap: 6px; padding-left: 20px; }
 @media (max-width: 560px) { .result { grid-template-columns: 1fr; } }
 .carmen > button { align-self: flex-start; }
+.verdict.look { background: #ece8f6; color: #43357a; }
+.look-pair { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; margin: 10px 0 6px; }
+.look-pair figure { margin: 0; max-width: min(100%, 280px); }
+.look-pair figcaption { font-size: .85rem; font-weight: 600; margin-top: 4px; }
+.look-pic { position: relative; display: inline-block; line-height: 0; border-radius: 8px; overflow: hidden; background: #ece5d6; min-width: 60px; min-height: 60px; }
+.look-pic img { display: block; max-width: 100%; max-height: 260px; }
+.look-frame { position: absolute; border: 3px solid #e2572b; border-radius: 3px; box-shadow: 0 0 0 999px rgb(255 255 255 / 50%); }

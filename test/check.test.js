@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { MemDir } from './helpers/memfs.js';
 import { fakeCalendar, bitcoinWorld, stillWaiting } from './helpers/fakes.js';
 import * as V from '../lib/vault.js';
-import { checkFiles, overall } from '../lib/check.js';
+import { checkFiles, overall, lookalikeSets } from '../lib/check.js';
 import { sha256, toHex } from '../lib/sha256.js';
 
 const sealOpts = { submitOptions: { fetchImpl: fakeCalendar } };
@@ -198,4 +198,73 @@ test('nothing to check, and unreadable proofs', async () => {
   assert.ok(r.items.find((x) => x.proofName === 'x.ots').error);
   assert.equal(r.items.find((x) => x.art).sha, toHex(sha256(new TextEncoder().encode('a'))));
   assert.equal(overall(r), 'bad');
+});
+
+test('kept versions: an earlier version saved over is still checked against its proof', async () => {
+  const root = new MemDir('My Art').put('Moth Queen/final.png', 'first', 1000);
+  const keep = { ...sealOpts, keep: true };
+  await V.seal((await V.scanVault(root)).artworks, keep);
+  root.put('Moth Queen/final.png', 'second', 2000);
+  await V.seal((await V.scanVault(root)).artworks, keep);
+  root.put('Moth Queen/final.png', 'third, not sealed yet', 3000);
+
+  const r = await checkFiles(await dropped(root), world());
+  // Two proofs, each with the bytes it was made for; the file as it is now has none.
+  const proven = r.items.filter((x) => x.verdict?.ok);
+  assert.equal(proven.length, 2);
+  assert.ok(proven.every((x) => x.art.kept && x.art.path.includes('/cloverprint/versions/')));
+  assert.deepEqual(proven.map((x) => x.stage?.name), ['final.png', 'final.png']);
+  const now = r.items.find((x) => x.art?.path === 'My Art/Moth Queen/final.png');
+  assert.equal(now.noProof, true);
+  assert.deepEqual(r.works[0].chain.map((c) => c.link), [null, true]);
+  assert.equal(overall(r), 'good');
+
+  // Unchanged since the last seal: the file itself is shown, not the copy of it.
+  root.put('Moth Queen/final.png', 'second', 2000);
+  const same = await checkFiles(await dropped(root), world());
+  assert.deepEqual(same.items.filter((x) => x.verdict?.ok).map((x) => x.art.kept).sort(), [false, true]);
+  assert.equal(same.items.length, 2);
+});
+
+test('a kept copy that was tampered with matches no proof', async () => {
+  const root = new MemDir('My Art').put('Moth Queen/final.png', 'first', 1000);
+  await V.seal((await V.scanVault(root)).artworks, { ...sealOpts, keep: true });
+  const versions = root.children.get('Moth Queen').children.get('cloverprint').children.get('versions');
+  const [name] = [...versions.children.keys()];
+  root.children.get('Moth Queen').children.delete('final.png');
+  versions.put(name, 'backdated', 1);
+  const r = await checkFiles(await dropped(root), world());
+  assert.ok(!r.items.some((x) => x.verdict?.ok && x.art));
+  assert.ok(r.items.some((x) => x.art?.kept && x.noProof));
+});
+
+test('lookalikeSets: what has no proof, and what has one to compare it with', async () => {
+  const root = new MemDir('Everything')
+    .put('Moth Queen/01 thumb.png', 'thumb', 1000)
+    .put('Moth Queen/02 sketch.png', 'sketch', 2000)
+    .put('Moth Game/project.godot', 'config', 1000)
+    .put('Moth Game/art/moth.png', 'pixels', 1000)
+    .put('repost.jpg', 'from a feed', 1);
+  await sealAll(root);
+  root.put('Moth Game/art/new.png', 'made after the snapshot', 5000);
+  root.put('Moth Game/art/moth.png', 'repainted after the snapshot', 5000);
+  const r = await checkFiles(await dropped(root), waiting);
+  const { unknown, known } = lookalikeSets(r);
+  assert.deepEqual(unknown.map((x) => x.art.path), ['Everything/repost.jpg']);
+  // Stage files with a proof, and the project files that still match their snapshot.
+  assert.deepEqual(known.map((k) => k.art.path).sort(), [
+    'Everything/Moth Game/project.godot', 'Everything/Moth Queen/01 thumb.png', 'Everything/Moth Queen/02 sketch.png',
+  ]);
+  assert.ok(known.every((k) => k.item.verdict.pending && k.art.file instanceof Blob));
+  // A proof that fails backs nothing.
+  const bad = lookalikeSets(await checkFiles(await dropped(root), world({ honest: false })));
+  assert.equal(bad.known.length, 0);
+});
+
+test('lookalikeSets: of two proofs for the same bytes, the earlier one speaks', async () => {
+  const root = new MemDir('Everything').put('A/one.png', 'same bytes', 1000).put('B/copy.png', 'same bytes', 1000);
+  await sealAll(root);
+  const r = await checkFiles(await dropped(root), world());
+  const { known } = lookalikeSets(r);
+  assert.equal(known.length, 1);
 });

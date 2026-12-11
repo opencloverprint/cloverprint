@@ -1,7 +1,7 @@
 # Testing
 
 ```bash
-npm.cmd test              # unit tests: hashing, the .ots format, the vault, snapshots, checking, the command-line tool
+npm.cmd test              # unit tests: hashing, the .ots format, the vault, snapshots, checking, look-alikes, the command-line tool
 LIVE=1 node --test test/ots.test.js   # also stamps on the real calendars and checks a real Bitcoin proof
 node tools/smoke.mjs      # the real app in headless Chrome (add --shots for screenshots in scratch/)
 node tools/strings.mjs es # every UI string has a Spanish translation
@@ -36,18 +36,21 @@ On Windows, the `ots` *command* from that package currently crashes on import (p
 | File | What it checks |
 |---|---|
 | `sha256.test.js`, `ots.test.js` | Hashing and the `.ots` format, against the official library and real fixtures |
-| `trail.test.js` | The vault: stages, chaining, renames, moves, trash |
+| `trail.test.js` | The vault: stages, chaining, renames, moves, trash, kept versions, what is waiting to be sealed |
 | `ignore.test.js` | Which files a snapshot leaves out (`.gitignore` syntax, caches, engines) |
 | `snapshot.test.js` | The file list format, reading a real git repository |
 | `project.test.js` | Snapshots in the vault: chaining, changes, the fingerprint cache, one work or a collection |
-| `check.test.js` | Verification as Ask Carmen and the tool do it: genuine, waiting, forged, edited files |
-| `cli.test.js` | The command-line tool end to end, on real folders and a real git repository |
+| `check.test.js` | Verification as Ask Carmen and the tool do it: genuine, waiting, forged, edited files, kept versions |
+| `lookalike.test.js` | Look-alike matching on eight small grey pictures: copies resized, cropped, mirrored, framed and degraded are found; different pictures, a turned copy and blank pages are not |
+| `cli.test.js` | The command-line tool end to end, on real folders and a real git repository: `watch` on a clock the test moves, and the hook through real commits |
 
 None of them touch the network: `test/helpers/fakes.js` stands in for the calendars and the block explorers.
 
 ## Fixtures
 
-`test/fixtures/` holds example proofs from the official `javascript-opentimestamps` repository (LGPL-3.0), including `hello-world.txt.ots`, anchored in Bitcoin block 358391 on 2015-05-28. `pending-ref.txt.ots` was made with the official Python library on 2026-11-28.
+`test/fixtures/lookalike/` holds the look-alike pictures as small grey PGM files, made from the museum images in `site/art/` by `node tools/lookalike-fixtures.mjs` (Chrome decodes them, as it does in Ask Carmen).
+
+`test/fixtures/` also holds example proofs from the official `javascript-opentimestamps` repository (LGPL-3.0), including `hello-world.txt.ots`, anchored in Bitcoin block 358391 on 2015-05-28. `pending-ref.txt.ots` was made with the official Python library on 2026-11-28.
 
 ## What the smoke run does
 
@@ -58,8 +61,10 @@ It builds a throwaway vault in the browser's private storage (the folder picker 
 - renames a file;
 - renders the Clover Card;
 - adds a small game project with a `.git` folder, seals it as one snapshot, and checks that the list is what was sealed and that `.gitignore` was followed;
+- turns on auto-seal, saves a new picture and saves over an old one, and waits for both to be sealed without pressing anything, with a copy of each version kept;
 - switches to Spanish;
 - drops the project folder into Ask Carmen and checks that every listed file matches;
+- drops a sealed folder together with a cropped, shrunk JPEG copy of one of its pictures, and checks that Carmen names the picture it was cut from;
 - verifies the 2015 Bitcoin proof in Ask Carmen through the real file input.
 
 A seal this fresh can't be confirmed yet, so the calendars answer "not found" when Ask Carmen asks. The browser logs that, and the run ignores exactly those lines.

@@ -245,6 +245,52 @@ try {
   check('a project gets a Clover Card too', projectCard > 10000, `${projectCard} bytes`);
   await shot('03b-project.png');
 
+  // 7b. Auto-seal: work saved into the folder is sealed without anyone pressing Seal,
+  //     and a file saved over again keeps the version that was sealed before.
+  const nightMarket = `(async () => {
+    const root = await navigator.storage.getDirectory();
+    const d = await (await root.getDirectoryHandle('Night Market')).getDirectoryHandle('cloverprint');
+    const t = JSON.parse(await (await (await d.getFileHandle('trail.json')).getFile()).text());
+    const kept = []; try { for await (const [n] of (await d.getDirectoryHandle('versions')).entries()) kept.push(n); } catch {}
+    return { stages: t.stages.map(s => s.name + (s.kept ? '+' : '-')).join(','), kept: kept.length };
+  })()`;
+  await evaluate('Object.assign(window.__cp.AUTO, { look: 400, settle: 1200, every: 0 })');
+  await evaluate('document.querySelector("#auto-seal").click()');
+  await until('document.querySelectorAll(".modal .choice").length === 3', 5000, 'auto-seal choices');
+  await evaluate('document.querySelectorAll(".modal .choice")[2].click()');
+  check('auto-seal can be turned on', (await until('document.querySelector("#auto-seal.on")?.textContent', 5000, 'auto-seal on')) === 'Auto-seal: on');
+  await evaluate(`(async () => {
+    const nm = await (await navigator.storage.getDirectory()).getDirectoryHandle('Night Market');
+    const put = async (name, blob) => { const f = await nm.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(blob); await w.close(); };
+    // A picture with enough in it to be told from the others: a street of lit windows.
+    const c = new OffscreenCanvas(900, 600); const g = c.getContext('2d');
+    g.fillStyle = '#1b2440'; g.fillRect(0, 0, 900, 600);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = 'hsl(' + Math.floor(Math.random() * 360) + ' 70% ' + (35 + Math.random() * 45) + '%)';
+      const x = Math.random() * 860, y = Math.random() * 560, w = 20 + Math.random() * 110, hh = 20 + Math.random() * 90;
+      if (i % 3) g.fillRect(x, y, w, hh); else { g.beginPath(); g.arc(x, y, w / 2, 0, 6.28); g.fill(); }
+    }
+    await put('02 lights.png', await c.convertToBlob({ type: 'image/png' }));
+    const again = new OffscreenCanvas(300, 300); const a = again.getContext('2d');
+    a.fillStyle = '#eef'; a.fillRect(0, 0, 300, 300); a.fillStyle = '#223'; a.font = 'bold 40px sans-serif'; a.fillText('wip 2 ' + Math.random().toFixed(4), 20, 160);
+    await put('wip.png', await again.convertToBlob({ type: 'image/png' }));
+    return true;
+  })()`);
+  let nm = await until(`${nightMarket}.then(r => r.stages.split(',').length === 3 && r)`, 60000, 'auto-seal of the new and the changed file');
+  check('new and changed work is sealed by itself, and a copy of each version kept', nm.stages === 'wip.png-,02 lights.png+,wip.png+' && nm.kept === 2, JSON.stringify(nm));
+  await evaluate(`(async () => {
+    const nm = await (await navigator.storage.getDirectory()).getDirectoryHandle('Night Market');
+    const f = await nm.getFileHandle('wip.png', { create: true }); const w = await f.createWritable(); await w.write('saved over a third time ' + Math.random()); await w.close();
+    return true;
+  })()`);
+  nm = await until(`${nightMarket}.then(r => r.stages.split(',').length === 4 && r)`, 60000, 'auto-seal after saving over');
+  await evaluate('[...document.querySelectorAll(".side-item")].find(b => b.querySelector(".side-name").textContent === "Night Market").click()');
+  await until('[...document.querySelectorAll(".tile-name")].some(e => e.textContent === "wip.png")', 5000, 'Night Market view');
+  await evaluate('[...document.querySelectorAll(".tile")].find(t => t.querySelector(".tile-name").textContent === "wip.png").click()');
+  const versions = await until('document.querySelectorAll(".detail .version").length === 3 && [...document.querySelectorAll(".detail .version")].map(v => v.lastElementChild.textContent).join("|")', 10000, 'versions in the detail panel');
+  check('earlier versions that were kept can be downloaded; the one saved over before is marked gone', nm.kept === 3 && versions === 'this file|↓|gone', `${versions} ${JSON.stringify(nm)}`);
+  await shot('03d-auto-seal.png');
+
   // 8. Spanish.
   await evaluate('[...document.querySelectorAll(".topbar button")].find(b => b.textContent === "Español").click()');
   const es = await evaluate('document.querySelector(".topbar .primary").textContent');
@@ -278,6 +324,42 @@ try {
   const trailText = await evaluate('document.querySelector(".chain")?.textContent || ""');
   check('Ask Carmen shows the project\'s trail', trailText.includes('Instantánea de 4 archivos') && trailText.includes('Hay 1 archivo más'), trailText.slice(0, 200));
   await shot('03c-carmen-project.png');
+
+  // 9b. A copy that was resized, cropped and saved again as a JPEG has no proof of its own:
+  //     Carmen finds the sealed picture it was made from.
+  await evaluate('document.querySelector(".results ~ button.ghost, .carmen > button.ghost").click()');
+  await until('document.querySelector(".dropzone") && !document.querySelector(".results")', 10000, 'verify page reset');
+  await evaluate(`(async () => {
+    const entryOf = (handle, name) => (handle.kind === 'file'
+      ? { isFile: true, name, file: (res, rej) => handle.getFile().then(res, rej) }
+      : { isFile: false, name, createReader: () => {
+        let done = false;
+        return { readEntries: (res, rej) => (async () => {
+          if (done) return res([]);
+          done = true;
+          const out = []; for await (const [n, h] of handle.entries()) out.push(entryOf(h, n));
+          res(out);
+        })().catch(rej) };
+      } });
+    const market = await (await navigator.storage.getDirectory()).getDirectoryHandle('Night Market');
+    const bmp = await createImageBitmap(await (await market.getFileHandle('02 lights.png')).getFile());
+    const c = new OffscreenCanvas(480, 300);
+    c.getContext('2d').drawImage(bmp, 90, 60, 720, 450, 0, 0, 480, 300); // the middle of it, smaller
+    const copy = new File([await c.convertToBlob({ type: 'image/jpeg', quality: 0.6 })], 'seen on a feed.jpg');
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    drop.dataTransfer = { items: [
+      { kind: 'file', webkitGetAsEntry: () => entryOf(market, 'Night Market') },
+      { kind: 'file', webkitGetAsEntry: () => ({ isFile: true, name: copy.name, file: (res) => res(copy) }) },
+    ], files: [] };
+    document.querySelector('.dropzone').dispatchEvent(drop);
+    return true;
+  })()`);
+  const look = await until('document.querySelector(".verdict.look")?.textContent', 60000, 'look-alike verdict');
+  const framed = await evaluate('document.querySelectorAll(".verdict.look .look-pic img").length + "/" + document.querySelectorAll(".verdict.look .look-frame").length');
+  check('Ask Carmen finds the sealed picture a re-saved, cropped copy was made from', look.includes('02 lights.png') && /recort/i.test(look) && framed === '2/1', `${framed} ${look.slice(0, 220)}`);
+  const others = await evaluate('[...document.querySelectorAll(".results .result")].filter(r => r.querySelector(".verdict.good, .verdict.pending, .verdict.wait")).length');
+  check('the sealed files in the same drop still get their own verdicts', others >= 3, String(others));
+  await shot('03e-carmen-lookalike.png');
 
   // 10. Ask Carmen verifies a real 2015 Bitcoin proof.
   await evaluate('document.querySelector(".results ~ button.ghost, .carmen > button.ghost").click()');

@@ -69,7 +69,7 @@ moth-game/                   ← one project = one work
 ### v0.1.0 release (2026-11-28)
 - [x] Logo: a four-leaf clover made of fingerprint ridges (`tools/logo.mjs` generates every variant)
 - [x] Website at the repo root: scroll-driven rewind, live in-page fingerprint lab, one-pixel demo, travel diagram, trail chain, screenshot gallery, honest does/doesn't, FAQ; English + Spanish; `connect-src 'none'`
-- [x] Reference screenshots of the real app with real seals (`tools/screens.mjs`). Recapture once the seals confirm in Bitcoin
+- [x] Reference screenshots of the real app with real seals (`tools/screens.mjs`). Recaptured on 2026-12-11 with the sample vault's seals confirmed in Bitcoin (block 979647)
 - [x] Offline zip: two self-contained pages, deterministic zip, SHA256SUMS, and the zip timestamped with Cloverprint itself
 
 ### Every kind of work (2026-12, not in a release yet)
@@ -88,6 +88,21 @@ moth-game/                   ← one project = one work
 - [x] Clover Card and process strip show each stage whole instead of cropping it to the tile
 - [ ] Trailer draft (`trailer/`) still uses the code-drawn "Moth Queen"; its look needs redoing around the real artwork
 - [ ] Read git's own tree, so a snapshot can say whether the files are exactly the commit's
+
+### Sealing by itself, and copies that were saved again (2026-12, not in a release yet)
+
+Two things a first honest look at the tool turned up: a seal only helps if it was made before the copy, and nobody remembers to press a button; and a stolen copy has almost never got the same bytes as the original.
+
+- [x] Auto-seal in the app: while the tab is open, new and changed work is sealed once it has stopped changing. See [AUTOSEAL.md](AUTOSEAL.md)
+- [x] `cloverprint watch`: the same from a terminal, for as long as it runs; completes waiting stamps, survives network trouble
+- [x] `cloverprint hook`: a git post-commit hook that seals every commit in the background
+- [x] Keep a copy of every sealed version (`--keep`, or the third auto-seal choice), so a file that is saved over again still has the bytes each proof is for. Ask Carmen, `verify` and the app's side panel know these copies
+- [x] Ask Carmen finds the sealed picture a copy was made from when it was saved again, resized, cropped, mirrored or framed in a screenshot. Measured on museum pictures, line art, comics and pixel art. See [LOOKALIKE.md](LOOKALIKE.md)
+- [ ] Put the look-alike measuring set and its script in the repository, so the numbers can be re-run by anyone
+- [ ] Look-alikes for rotated or stretched copies, and for anything that isn't a picture (audio, video, text)
+- [ ] `watch` that starts with the computer (a tray app or a packaged service); today it is a command left running
+- [ ] Editor plugins that seal on save (Krita, Blender, Photoshop, game engines)
+- [ ] Run `watch` and the hook on Windows and macOS (so far only tested on Linux)
 
 ### v2: toggles
 - [ ] Compare two stages, timeline scrubber
