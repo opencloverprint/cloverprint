@@ -12,7 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/sha256.test.js test/ots.test.js test/trail.test.js test/ignore.test.js test/snapshot.test.js test/project.test.js test/check.test.js test/cli.test.js test/art.test.js",
+    "test": "node --test test/sha256.test.js test/ots.test.js test/trail.test.js test/ignore.test.js test/snapshot.test.js test/project.test.js test/check.test.js test/lookalike.test.js test/cli.test.js test/art.test.js",
     "smoke": "node tools/smoke.mjs",
     "strings": "node tools/strings.mjs es"
   }

@@ -27,7 +27,7 @@ Someone who copies your work has one finished thing. You have every dated stage 
 
 That is the **decentralized alibi**: the date isn't vouched for by you, by us, or by any one company. It's vouched for by a public network of thousands of computers that nobody can ask to change their story.
 
-> **Status: v0.1.0, first public preview.** It seals, browses, moves and checks proofs end to end, tested against the official OpenTimestamps implementation. Project snapshots and the command-line tool are newer: they are on `main` but not in a release yet. See [docs/PLAN.md](docs/PLAN.md) for what's done and what's next.
+> **Status: v0.1.0, first public preview.** It seals, browses, moves and checks proofs end to end, tested against the official OpenTimestamps implementation. Project snapshots, the command-line tool, sealing by itself and look-alike matching are newer: they are on `main` but not in a release yet. See [docs/PLAN.md](docs/PLAN.md) for what's done and what's next.
 
 ## What you can seal
 
@@ -60,6 +60,26 @@ Each stage's proof also carries the fingerprint of the stage before it, so **the
   </tr>
 </table>
 
+## Seal without remembering to
+
+A seal made after someone copied you proves nothing. The seals that count are the early ones, and nobody remembers to press a button every time they save. So Cloverprint can press it for you:
+
+- **In the app**, turn on **Auto-seal**. While the tab stays open, new and changed work is sealed about half a minute after you stop saving.
+- **From a terminal**, `cloverprint watch` does the same for any folder, for as long as it runs.
+- **In a git repository**, `cloverprint hook` seals every commit, in the background.
+
+If you paint in one file and save over it all day, each proof is for a version that no longer exists. Auto-seal and `watch` can **keep a copy of every sealed version** next to its proof, so every stage can still be shown. The details, and what isn't there yet (editor plugins, a tray app), are in [docs/AUTOSEAL.md](docs/AUTOSEAL.md).
+
+## When the copy was resized, cropped or screenshotted
+
+A proof covers exact bytes, and a picture that went through a social network no longer has them: it was resized and recompressed on the way, so it matches no proof. Drop that copy into Ask Carmen together with your sealed folder, and Carmen compares it with your sealed pictures by how they look. It finds copies that were saved again, resized, cropped, mirrored, or screenshotted with a frame around them, and shows the two side by side with the date yours is proven to have existed by.
+
+<p align="center">
+  <img src="docs/screens/ask-carmen-lookalike.png" alt="Ask Carmen: a cropped repost with no proof of its own, next to the sealed painting it was cut from, with a frame around the copied part" width="620">
+</p>
+
+It is a pointer for a person to confirm, not a proof on its own, and it works for pictures only. It runs on your device and searches nothing online. What it can and can't find, and how we measured it: [docs/LOOKALIKE.md](docs/LOOKALIKE.md).
+
 ## Games, repositories and other projects
 
 A project has too many files to seal one by one, and they only make sense together. So Cloverprint seals a **snapshot**: a plain list of every file's fingerprint and path, stamped once. Each snapshot carries the fingerprint of the snapshot before it, so a row of them shows how the project grew.
@@ -77,6 +97,8 @@ npx github:opencloverprint/cloverprint seal      # seal what's new in this folde
 npx github:opencloverprint/cloverprint status    # what is sealed, waiting or new
 npx github:opencloverprint/cloverprint upgrade   # a few hours later: fetch the Bitcoin confirmations
 npx github:opencloverprint/cloverprint verify    # check the proofs and compare the files
+npx github:opencloverprint/cloverprint watch     # keep sealing what changes, until you stop it
+npx github:opencloverprint/cloverprint hook      # seal every git commit from now on
 ```
 
 The proofs land in a small `cloverprint/` folder. Commit it, and the alibi travels with every clone and fork.
@@ -91,6 +113,7 @@ We'd rather tell you this up front:
 
 - **It doesn't "poison" or block AI.** No tool can reliably do that, and we won't pretend.
 - **It doesn't stop downloads or screenshots.** Nothing can.
+- **It doesn't search the internet for copies.** Ask Carmen can tell that a copy you found is your sealed picture. Finding the copy is still up to you, or to a reverse image search.
 - **It proves timing, not copyright.** A seal shows that a file existed by a certain date. The trail of earlier stages is what makes that strong evidence that *you* made it. It's not a legal registration, and its weight in a dispute depends on your country.
 - **It doesn't say who.** Anyone can seal a copy of something that is already public. The alibi that counts is the early one: seal while the work is still unfinished and unpublished, and keep sealing as it grows.
 - **Your proof is useless without your original files.** Keep them, and back them up.
@@ -110,6 +133,7 @@ My Work/
     cloverprint/
       trail.json                 the stages, in order
       stamps/<fingerprint>.ots   one standard proof per file version
+      versions/<fingerprint>.png a copy of each sealed version, if you asked for that
       card.png
   moth-game/                     a project, sealed as snapshots
     project.godot

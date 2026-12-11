@@ -2,6 +2,8 @@
 // app, for people who live in a terminal and for scripts.
 //
 //   cloverprint seal [folder]      seal what's new
+//   cloverprint watch [folder]     keep sealing what's new, until stopped
+//   cloverprint hook [folder]      seal every git commit from now on
 //   cloverprint status [folder]    what is sealed, waiting or new
 //   cloverprint upgrade [folder]   ask whether waiting stamps reached Bitcoin
 //   cloverprint verify [paths…]    check proofs, like Ask Carmen
@@ -10,16 +12,20 @@
 
 import { readFileSync } from 'node:fs';
 import { promises as fs, openAsBlob } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as V from '../lib/vault.js';
 import { checkFiles, overall } from '../lib/check.js';
 import { openDir } from '../lib/nodefs.js';
 import { isJunk } from '../lib/ignore.js';
+import { kindOf } from '../lib/preview.js';
 
 const HELP = `Cloverprint: proof of when your work existed.
 
 Usage
   cloverprint seal [folder]       Seal what's new in a folder (default: this one)
+  cloverprint watch [folder]      Keep watching a folder and seal what's new by itself
+  cloverprint hook [folder]       Seal every commit of a git repository from now on
   cloverprint status [folder]     Show what is sealed, waiting or new
   cloverprint upgrade [folder]    Ask whether waiting stamps have reached Bitcoin
   cloverprint verify [paths...]   Check proofs: a sealed folder, or files with their .ots
@@ -31,6 +37,11 @@ Any other folder is a collection, where each subfolder is one work.
 Options
   --single        Treat the folder as one work, whatever it looks like
   --collection    Treat each subfolder as its own work
+  --keep          seal, watch: keep a copy of every sealed version of a file, so
+                  a version you later save over can still be shown (uses disk space)
+  --settle <s>    watch: seal once files were left alone this many seconds (30)
+  --every <min>   watch: seal at most once in this many minutes (10)
+  --remove        hook: take the hook out again
   --strict        verify: also fail if files differ from the latest snapshot
   --json          Print the result as JSON
   -h, --help      Show this help
@@ -51,19 +62,34 @@ function size(n) {
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
 
+const VALUE_FLAGS = new Set(['--every', '--settle']);
 function parseArgs(argv) {
   const flags = new Set();
+  const values = {};
   const rest = [];
-  for (const a of argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
     if (a === '-h') flags.add('--help');
     else if (a === '-v') flags.add('--version');
-    else if (a.startsWith('--')) flags.add(a);
-    else rest.push(a);
+    else if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const name = eq > 0 ? a.slice(0, eq) : a;
+      flags.add(name);
+      if (VALUE_FLAGS.has(name)) values[name] = eq > 0 ? a.slice(eq + 1) : argv[++i];
+    } else rest.push(a);
   }
-  return { flags, command: rest[0] || null, paths: rest.slice(1) };
+  return { flags, values, command: rest[0] || null, paths: rest.slice(1) };
 }
 
-const KNOWN_FLAGS = new Set(['--help', '--version', '--single', '--collection', '--strict', '--json']);
+const KNOWN_FLAGS = new Set(['--help', '--version', '--single', '--collection', '--strict', '--json', '--keep', '--every', '--settle', '--remove']);
+
+// A number given with an option, or its default.
+function amount(values, name, fallback) {
+  if (!(name in values)) return fallback;
+  const n = Number(values[name]);
+  if (values[name] === undefined || values[name] === '' || !Number.isFinite(n) || n < 0) throw new Error(`${name} needs a number, like ${name} ${fallback}`);
+  return n;
+}
 
 function gitLine(git) {
   if (!git?.commit) return '';
@@ -112,6 +138,15 @@ async function open(path, flags) {
   return { root, scan: await V.scanVault(root, { layout }) };
 }
 
+// What sealing has to say about kept copies and versions that were lost.
+function keepNotes(r, keep, io) {
+  for (const x of r.notKept) io.err(`Could not keep a copy of ${x.work}/${x.name}: ${x.error}`);
+  if (!r.replaced.length) return;
+  const names = r.replaced.slice(0, 3).map((x) => `${x.work}/${x.name}`).join(', ') + (r.replaced.length > 3 ? ` and ${r.replaced.length - 3} more` : '');
+  io.out(`Note: ${plural(r.replaced.length, 'file was', 'files were')} saved over since the seal before (${names}). The earlier version is gone, so its proof can no longer be shown next to a file.`
+    + (keep ? ' From now on a copy of each sealed version is kept.' : ' To keep a copy of every sealed version, add --keep.'));
+}
+
 async function cmdSeal({ paths, flags }, io) {
   const { scan } = await open(paths[0], flags);
   const todo = scan.artworks.filter((a) => a.counts.new);
@@ -122,8 +157,9 @@ async function cmdSeal({ paths, flags }, io) {
     return { code: 0, result: { sealed: 0, unchanged: 0 } };
   }
   let lastPct = -1;
+  const keep = flags.has('--keep');
   const r = await V.seal(todo, {
-    submitOptions: io.otsOptions,
+    submitOptions: io.otsOptions, keep,
     onProgress: (p) => {
       if (p.phase !== 'hash' || !io.progress || !p.total) return;
       const pct = Math.floor((p.done / p.total) * 20) * 5;
@@ -135,11 +171,188 @@ async function cmdSeal({ paths, flags }, io) {
     const what = [r.snapshots && plural(r.snapshots, 'snapshot', 'snapshots'), r.files && plural(r.files, 'file', 'files')].filter(Boolean).join(' and ');
     io.out(`Sealed ${what} with ${plural(r.calendars.length, 'timestamp server', 'timestamp servers')}.`);
     io.out('Proofs are in the "cloverprint" folder of each work. Keep it with the work; in a git repository, commit it.');
+    if (r.kept) io.out(`Kept a copy of ${plural(r.kept, 'sealed version', 'sealed versions')} in cloverprint/versions.`);
     io.out('Bitcoin confirmation usually takes a few hours. Run "cloverprint upgrade" after that.');
   } else {
     io.out('Checked: nothing has changed since the last seal, so no new stamp was made.');
   }
+  keepNotes(r, keep, io);
   return { code: 0, result: r };
+}
+
+// ---------- watch: sealing on its own ----------
+
+const UPGRADE_EVERY = 30 * 60 * 1000;
+const RETRY_AFTER = 60 * 1000;
+const RESTLESS_AFTER = 10 * 60 * 1000;
+
+// Which waiting file is different from the last look (see V.pendingOf).
+function changedSince(was, is) {
+  const old = new Set((was || '').split('\n'));
+  const line = is.split('\n').find((l) => !old.has(l));
+  return line ? line.replace(/\|(\d+\|[\d.]+|gone)$/, '') : null;
+}
+
+// What a round is about to seal, by name.
+function namesOf(todo) {
+  const names = todo.flatMap((a) => (a.mode === 'snapshot'
+    ? [`a snapshot of ${a.title}`]
+    : a.files.filter((f) => f.status === 'new' || f.status === 'changed').map((f) => `${a.title}/${f.name}`)));
+  return names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+}
+
+// Look at the folder again and again. Work is sealed once it has stopped
+// changing: the same files, sizes and dates on two looks in a row, the newest
+// of them `settle` old. That keeps half-written files out, and a burst of
+// saves is one seal. `every` spaces the seals, to go easy on the free
+// timestamp servers. Waiting stamps are asked about every half hour.
+async function cmdWatch({ paths, flags, values }, io) {
+  if (flags.has('--json')) throw new Error('watch prints as it goes, so --json is not available for it');
+  const settle = amount(values, '--settle', 30) * 1000;
+  const every = amount(values, '--every', 10) * 60 * 1000;
+  const keep = flags.has('--keep');
+  const layout = flags.has('--single') ? 'single' : flags.has('--collection') ? 'collection' : null;
+  const root = await openDir(paths[0] || '.');
+  const w = io.watch;
+  const clock = () => new Date(w.now()).toTimeString().slice(0, 5);
+  io.out(`Watching ${root.path}. New and changed work is sealed once it has been left alone for ${settle / 1000} seconds, at most once every ${every / 60000} minutes. Stop with Ctrl+C.`);
+  if (keep) io.out('A copy of every sealed version is kept in each work\'s cloverprint/versions folder.');
+  let before = null, lastSeal = -Infinity, lastUpgrade = -Infinity;
+  let failing = null; // the trouble last told about, until the network has worked again
+  let restless = null; // since when something has kept changing without a pause
+  const total = { sealed: 0, confirmed: 0, rounds: 0 };
+  while (!w.stopped()) {
+    const started = w.now();
+    total.rounds++;
+    try {
+      const scan = await V.scanVault(root, { layout });
+      const pending = V.pendingOf(scan);
+      const quiet = pending.count && before?.key === pending.key && w.now() - pending.newest >= settle;
+      // A file that never stops changing (a log, a database) would hold
+      // everything back without a word: say so, once.
+      if (!pending.count || quiet) restless = null;
+      else if (!restless) restless = { since: w.now(), told: false };
+      else if (!restless.told && w.now() - restless.since >= Math.max(RESTLESS_AFTER, 4 * settle)) {
+        restless.told = true;
+        const name = changedSince(before?.key, pending.key);
+        io.out(`${clock()} Still waiting to seal: ${name ? `"${name}" keeps` : 'the files keep'} changing. A seal is made once nothing has changed for ${settle / 1000} seconds.`);
+      }
+      before = pending;
+      if (quiet && w.now() - lastSeal >= every) {
+        const todo = scan.artworks.filter((a) => a.counts.new);
+        const names = namesOf(todo);
+        const r = await V.seal(todo, { submitOptions: io.otsOptions, keep });
+        lastSeal = w.now();
+        before = null;
+        if (failing) io.out(`${clock()} Working again.`);
+        failing = null;
+        if (r.sealed) {
+          total.sealed += r.sealed;
+          io.out(`${clock()} Sealed ${names}.`);
+          keepNotes(r, keep, io);
+        }
+      }
+      const waiting = scan.artworks.filter((a) => a.counts.pending);
+      if (waiting.length && w.now() - lastUpgrade >= UPGRADE_EVERY) {
+        lastUpgrade = w.now();
+        const r = await V.confirm(waiting, { otsOptions: io.otsOptions });
+        if (r.confirmed) {
+          total.confirmed += r.confirmed;
+          io.out(`${clock()} ${plural(r.confirmed, 'stamp is', 'stamps are')} now anchored in Bitcoin.`);
+        }
+      }
+    } catch (e) {
+      // The network going away, a file vanishing mid-read: say it once, try again.
+      const what = String(e.message || e);
+      if (failing !== what) io.err(`${clock()} ${what}. Nothing is lost: trying again every minute.`);
+      failing = what;
+      lastSeal = w.now() - every + RETRY_AFTER;
+    }
+    // Look often enough to notice, seldom enough that a huge folder isn't read all day.
+    const took = w.now() - started;
+    if (!w.stopped()) await w.sleep(Math.max(2000, Math.min(15000, settle / 2), took * 10));
+  }
+  io.out(`Stopped watching. Sealed ${plural(total.sealed, 'stamp', 'stamps')}; ${total.confirmed} reached Bitcoin meanwhile.`);
+  if (before?.count) io.out(`Not sealed yet: ${plural(before.count, 'file', 'files')} changed since the last seal. Run "cloverprint seal" to seal ${before.count === 1 ? 'it' : 'them'} now.`);
+  return { code: 0, result: total };
+}
+
+// ---------- hook: sealing every commit ----------
+
+const HOOK_START = '# >>> cloverprint: seal each commit';
+const HOOK_END = '# <<< cloverprint';
+const sh = (s) => `'${String(s).replaceAll("'", "'\\''")}'`;
+
+// The repository's own .git folder (a worktree or submodule keeps a file
+// there that says where the real one is).
+async function gitDirOf(top) {
+  const dot = join(top, '.git');
+  let st;
+  try { st = await fs.stat(dot); } catch { throw new Error(`${top} is not a git repository (no .git there). Give the top folder of one.`); }
+  if (st.isDirectory()) return dot;
+  const m = /^gitdir:\s*(.+)$/m.exec(await fs.readFile(dot, 'utf8'));
+  if (!m) throw new Error(`${dot} is not something git made`);
+  return isAbsolute(m[1].trim()) ? m[1].trim() : resolve(top, m[1].trim());
+}
+
+function hookBlock() {
+  const cli = fileURLToPath(new URL('./cloverprint.mjs', import.meta.url));
+  return [
+    HOOK_START,
+    '# Added by "cloverprint hook". Take it out with "cloverprint hook --remove".',
+    '# Runs in the background so a commit never waits for the network. One at a',
+    '# time: while a seal is running, later commits leave it to the next one.',
+    '(',
+    '  top=$(git rev-parse --show-toplevel) && dir=$(git rev-parse --absolute-git-dir) || exit 0',
+    '  lock="$dir/cloverprint.lock"',
+    '  find "$lock" -maxdepth 0 -mmin +15 -exec rmdir {} \\; 2>/dev/null',
+    '  mkdir "$lock" 2>/dev/null || exit 0',
+    '  run() {',
+    '    if command -v cloverprint >/dev/null 2>&1; then cloverprint "$@"',
+    `    elif [ -f ${sh(cli)} ]; then ${sh(process.execPath)} ${sh(cli)} "$@"`,
+    `    else echo ${sh(`Cloverprint is no longer at ${cli}. Run "cloverprint hook" again in this repository.`)}; return 1; fi`,
+    '  }',
+    '  run seal "$top" && run upgrade "$top" # upgrade: earlier seals that have reached Bitcoin since',
+    '  rmdir "$lock"',
+    ') >> "$(git rev-parse --absolute-git-dir)/cloverprint.log" 2>&1 &',
+    HOOK_END,
+  ].join('\n');
+}
+
+async function cmdHook({ paths, flags }, io) {
+  const top = resolve(paths[0] || '.');
+  const git = await gitDirOf(top);
+  const file = join(git, 'hooks', 'post-commit');
+  let text = '';
+  try { text = await fs.readFile(file, 'utf8'); } catch { /* no hook yet */ }
+  const a = text.indexOf(HOOK_START), b = text.indexOf(HOOK_END);
+  const had = a >= 0 && b > a;
+  const rest = had ? (text.slice(0, a) + text.slice(b + HOOK_END.length)).replace(/\n{3,}/g, '\n\n') : text;
+  const onlyShebang = !rest.replace(/^#!.*$/m, '').trim();
+  if (flags.has('--remove')) {
+    if (!had) { io.out('There is no Cloverprint hook in this repository.'); return { code: 0, result: { hook: null } }; }
+    if (onlyShebang) await fs.rm(file); else await fs.writeFile(file, rest.trimEnd() + '\n');
+    io.out('Removed the Cloverprint hook. Commits are no longer sealed by themselves.');
+    return { code: 0, result: { hook: null } };
+  }
+  // A repository can keep its hooks elsewhere (husky and friends): git then
+  // never looks in .git/hooks, and a hook written there would do nothing.
+  let config = '';
+  try { config = await fs.readFile(join(git, 'config'), 'utf8'); } catch { /* none */ }
+  const elsewhere = /^\s*hooksPath\s*=\s*(.+)$/m.exec(config);
+  if (elsewhere) {
+    io.out(`This repository keeps its hooks in "${elsewhere[1].trim()}" (core.hooksPath), so git would not run a hook in .git/hooks.`);
+    io.out('Add this to the post-commit hook there instead:\n');
+    io.out(hookBlock());
+    return { code: 1, result: { hook: null } };
+  }
+  await fs.mkdir(join(git, 'hooks'), { recursive: true });
+  await fs.writeFile(file, `${onlyShebang ? '#!/bin/sh' : rest.trimEnd()}\n\n${hookBlock()}\n`);
+  await fs.chmod(file, 0o755);
+  io.out(`${had ? 'Updated' : 'Added'} a post-commit hook: from now on every commit here is sealed, in the background, and earlier seals are completed once Bitcoin has them.`);
+  io.out('Proofs land in the "cloverprint" folder: commit them along with your next commit.');
+  io.out(`If a seal fails (no network), the next commit tries again. What happened is in ${join(git, 'cloverprint.log')}.`);
+  return { code: 0, result: { hook: file } };
 }
 
 async function cmdStatus({ paths, flags }, io) {
@@ -199,6 +412,14 @@ function verdictLine(v) {
 }
 const mark = (item) => (item.error || item.noProof ? '✗' : item.verdict.ok ? '✓' : item.verdict.pending ? '…' : '✗');
 
+// A kept copy is named after the file it is an earlier version of.
+function artName(item) {
+  const a = item.art;
+  if (!a.kept) return a.path;
+  const work = a.path.replace(/cloverprint\/versions\/[^/]+$/i, '');
+  return item.stage ? `${work}${item.stage.name} (an earlier version, kept)` : `${a.path} (a kept version)`;
+}
+
 async function cmdVerify({ paths, flags }, io) {
   const list = [];
   const named = new Set(); // files asked about by name: each one needs a proof
@@ -217,12 +438,15 @@ async function cmdVerify({ paths, flags }, io) {
   for (const item of r.items) {
     const name = item.snapshot
       ? `snapshot of "${item.snapshot.manifest.work}" (${plural(item.files.total, 'file', 'files')})`
-      : item.art ? item.art.path : item.proofName;
+      : item.art ? artName(item) : item.proofName;
     if (item.error) { io.out(`✗ ${name}: not a readable proof (${item.error})`); continue; }
     if (item.noProof) {
       // In a folder, a file nobody sealed is just noise; a file asked about by name is an answer.
       item.asked = !!item.snapshot || named.has(item.art);
       if (item.asked) io.out(`✗ ${name}: no proof for this ${item.snapshot ? 'file list' : 'file'}`);
+      if (item.asked && item.art && ['image', 'zipped'].includes(kindOf(item.art.path))) {
+        io.out('    is it a resized or cropped copy of a sealed picture? Ask Carmen (in a browser) can look for the picture it was made from; the command line can\'t open images');
+      }
       continue;
     }
     io.out(`${mark(item)} ${name}: ${verdictLine(item.verdict)}`);
@@ -261,12 +485,30 @@ async function cmdVerify({ paths, flags }, io) {
       name: x.art?.path || x.snapshot?.path || x.proofName, sha256: x.sha || null,
       kind: x.snapshot ? 'snapshot' : 'file', verdict: x.verdict || null, error: x.error || null,
       noProof: !!x.noProof, files: x.files || null, git: x.snapshot?.manifest.git || null,
+      ...(x.art?.kept ? { kept: true, versionOf: x.stage?.name || null } : {}),
     })),
   };
   return { code, result };
 }
 
-const COMMANDS = { seal: cmdSeal, status: cmdStatus, upgrade: cmdUpgrade, confirm: cmdUpgrade, verify: cmdVerify, check: cmdVerify };
+const COMMANDS = {
+  seal: cmdSeal, watch: cmdWatch, hook: cmdHook, status: cmdStatus,
+  upgrade: cmdUpgrade, confirm: cmdUpgrade, verify: cmdVerify, check: cmdVerify,
+};
+
+// The clock `watch` runs on. Ctrl+C (or a polite kill) lets the round in
+// progress finish, so a proof is never left half-written.
+function realWatch() {
+  let stop = false, wake = null;
+  const end = () => { stop = true; wake?.(); };
+  process.once('SIGINT', end);
+  process.once('SIGTERM', end);
+  return {
+    now: () => Date.now(),
+    stopped: () => stop,
+    sleep: (ms) => new Promise((res) => { const timer = setTimeout(res, ms); wake = () => { clearTimeout(timer); res(); }; }),
+  };
+}
 
 // Resolves to the exit code. io can swap the output and the network (tests).
 export async function run(argv, io = {}) {
@@ -277,6 +519,7 @@ export async function run(argv, io = {}) {
     out: io.out || ((s) => console.log(s)),
     err: io.err || ((s) => console.error(s)),
     otsOptions: io.fetchImpl ? { fetchImpl: io.fetchImpl } : {},
+    watch: io.watch || (args.command === 'watch' ? realWatch() : null),
     progress: !json && !io.out && process.stderr.isTTY ? (s) => process.stderr.write(`\r\x1b[K${s}`) : null,
   };
   const quiet = { ...real, out: (s) => lines.push(s), progress: null };

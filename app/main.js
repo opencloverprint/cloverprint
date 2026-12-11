@@ -78,6 +78,7 @@ async function openVault(handle) {
   state.view = null;
   state.scan = null;
   state.selected.clear();
+  loadAuto();
   await rememberVault(handle);
   state.busy = { label: t('Reading the folder…'), pct: 1 };
   render();
@@ -129,14 +130,16 @@ const totalPending = () => state.scan?.artworks.reduce((n, a) => n + a.counts.pe
 
 // ---------- actions ----------
 
-async function sealAll() {
+async function sealAll({ byItself = false } = {}) {
   if (state.busy) return;
   const arts = state.scan.artworks.filter((a) => a.counts.new);
   if (!arts.length) return;
+  const keep = auto.mode === 'keep';
   state.busy = { label: t('Getting ready…'), pct: 0 };
   render();
   try {
     const r = await V.seal(arts, {
+      keep,
       onProgress: (p) => {
         if (p.phase === 'hash') state.busy = { label: t('Fingerprinting {name}', { name: p.name }), pct: p.total ? p.done / p.total : 0 };
         if (p.phase === 'stamp') state.busy = { label: t('Asking the timestamp servers…'), pct: 1 };
@@ -145,14 +148,24 @@ async function sealAll() {
       },
     });
     state.busy = null;
+    auto.failed = false;
     await rescan();
+    // Saving over a file destroys the version sealed before: say so when it happened.
+    let more = '';
+    if (r.notKept.length) more = ' ' + t('Could not keep a copy of {name}: {e}', { name: r.notKept[0].name, e: r.notKept[0].error });
+    else if (r.replaced.length && !keep) {
+      more = ' ' + tn(r.replaced.length,
+        'One file was saved over since its last seal: that earlier version is gone, only its proof remains. Auto-seal can keep a copy of every version.',
+        '{n} files were saved over since their last seal: those earlier versions are gone, only their proofs remain. Auto-seal can keep a copy of every version.');
+    }
+    const kind = r.notKept.length ? 'info' : 'ok', ms = more ? 14000 : 8000;
     if (r.sealed && !r.snapshots) {
-      toast(tn(r.sealed, 'Sealed 1 file. Bitcoin confirmation usually takes a few hours.', 'Sealed {n} files. Bitcoin confirmation usually takes a few hours.'), 'ok', 8000);
+      toast(tn(r.sealed, 'Sealed 1 file. Bitcoin confirmation usually takes a few hours.', 'Sealed {n} files. Bitcoin confirmation usually takes a few hours.') + more, kind, ms);
     } else if (r.sealed && !r.files) {
-      toast(tn(r.snapshots, 'Sealed 1 snapshot. Bitcoin confirmation usually takes a few hours.', 'Sealed {n} snapshots. Bitcoin confirmation usually takes a few hours.'), 'ok', 8000);
+      toast(tn(r.snapshots, 'Sealed 1 snapshot. Bitcoin confirmation usually takes a few hours.', 'Sealed {n} snapshots. Bitcoin confirmation usually takes a few hours.') + more, kind, ms);
     } else if (r.sealed) {
-      toast(t('Sealed {n} new stamps. Bitcoin confirmation usually takes a few hours.', { n: r.sealed }), 'ok', 8000);
-    } else if (r.unchanged) {
+      toast(t('Sealed {n} new stamps. Bitcoin confirmation usually takes a few hours.', { n: r.sealed }) + more, kind, ms);
+    } else if (r.unchanged && !byItself) {
       toast(arts.some(isProject)
         ? t('Checked: nothing has changed since the last seal, so no new stamp was made.')
         : t('Those files were already sealed. Their records are up to date.'), 'ok');
@@ -160,9 +173,75 @@ async function sealAll() {
   } catch (e) {
     state.busy = null;
     render();
-    toast(t('Nothing was sealed: {e}', { e: e.message || e }), 'error', 12000);
+    // Sealing by itself tries again later: say what went wrong once, not every time.
+    if (!byItself || !auto.failed) toast(t('Nothing was sealed: {e}', { e: e.message || e }), 'error', 12000);
+    auto.failed = byItself;
   }
 }
+
+// ---------- sealing by itself ----------
+
+// A seal made after the copy proves nothing, and nobody remembers to press a
+// button. With auto-seal on, the open vault is looked at every few seconds
+// and what is new is sealed once it has stopped changing: the same files,
+// sizes and dates on two looks in a row, the newest of them `settle` old (the
+// rule `cloverprint watch` follows). `every` spaces the seals, to go easy on
+// the free timestamp servers. It only works while this tab stays open.
+const AUTO = { look: 15 * 1000, settle: 30 * 1000, every: 10 * 60 * 1000 };
+const auto = { mode: 'off', before: null, lastSeal: -Infinity, looking: false, failed: false };
+const autoKey = () => `cloverprint.auto.${state.root.name}`;
+
+function setAuto(mode) {
+  Object.assign(auto, { mode, before: null, lastSeal: -Infinity, failed: false });
+}
+function loadAuto() {
+  let v = null;
+  try { v = localStorage.getItem(autoKey()); } catch { /* storage blocked */ }
+  setAuto(v === 'on' || v === 'keep' ? v : 'off');
+}
+
+async function chooseAuto() {
+  const dot = (m) => (auto.mode === m ? '● ' : '○ ');
+  const to = await choose({
+    title: t('Seal by itself?'),
+    body: t('While this tab stays open, Cloverprint can seal new and changed work on its own, about half a minute after you stop saving. With the browser closed nothing is sealed: the command line\'s "cloverprint watch" does that. When you save over a file, the version sealed before is gone and its proof has nothing left to show; keeping a copy of every sealed version fixes that, and uses disk space.'),
+    options: [
+      { label: dot('off') + t('Off: seal only when I press the button'), value: 'off' },
+      { label: dot('on') + t('On: seal new and changed work by itself'), value: 'on' },
+      { label: dot('keep') + t('On, and keep a copy of every sealed version'), value: 'keep' },
+    ],
+  });
+  if (!to || to === auto.mode) return;
+  try {
+    if (to === 'off') localStorage.removeItem(autoKey()); else localStorage.setItem(autoKey(), to);
+  } catch { /* storage blocked: it holds until this tab closes */ }
+  setAuto(to);
+  render();
+  toast(to === 'off' ? t('Auto-seal is off.')
+    : to === 'keep' ? t('Auto-seal is on while this tab stays open. Copies go in each work\'s cloverprint/versions folder.')
+      : t('Auto-seal is on while this tab stays open.'), 'ok', 7000);
+}
+
+async function autoLook() {
+  if (auto.mode === 'off' || auto.looking || !state.root || !state.scan || state.busy || !navigator.onLine) return;
+  if ($('.modal') || $('#menu')) return; // she is in the middle of something
+  if (state.scan.artworks.some((a) => a.project && a.project.files.length > BIG_PROJECT)) return;
+  auto.looking = true;
+  try {
+    const root = state.root;
+    const pending = V.pendingOf(await V.scanVault(root));
+    if (root !== state.root || state.busy || auto.mode === 'off') return;
+    const same = auto.before?.key === pending.key;
+    const due = pending.count && same && Date.now() - pending.newest >= AUTO.settle && Date.now() - auto.lastSeal >= AUTO.every;
+    auto.before = pending;
+    if (due || pending.key !== V.pendingOf(state.scan).key) await rescan(); // show what changed in the folder
+    if (!due) return;
+    auto.lastSeal = Date.now();
+    auto.before = null;
+    await sealAll({ byItself: true });
+  } catch { /* the next look tries again */ } finally { auto.looking = false; }
+}
+(function lookAgain() { setTimeout(async () => { await autoLook(); lookAgain(); }, AUTO.look); }());
 
 async function checkConfirmations({ quiet = false } = {}) {
   if (state.checking || !state.scan || !totalPending()) {
@@ -307,6 +386,17 @@ async function downloadProof(art, f) {
   try {
     const bytes = await V.readProof(art.dir, f.stage.sha256);
     download(bytes, `${f.name.split('/').pop()}.ots`);
+  } catch (e) { toast(String(e.message || e), 'error'); }
+}
+
+// An earlier version that was kept when it was sealed.
+async function downloadVersion(art, st) {
+  try {
+    const file = await V.readVersion(art.dir, st);
+    if (!file) throw new Error(t('That copy is no longer in the folder.'));
+    const base = st.name.split('/').pop(), dot = base.lastIndexOf('.');
+    const tag = ` (${st.sha256.slice(0, 8)})`;
+    download(file, dot > 0 ? base.slice(0, dot) + tag + base.slice(dot) : base + tag);
   } catch (e) { toast(String(e.message || e), 'error'); }
 }
 
@@ -501,6 +591,10 @@ function topbar() {
     h('div', { class: 'vault-name', title: t('Your vault folder') }, '📁 ' + state.root.name),
     h('button', { class: 'ghost small', onclick: chooseLayout, title: t('How this folder is organised') },
       single() ? t('One work') : t('Collection')),
+    h('button', {
+      class: 'ghost small' + (auto.mode === 'off' ? '' : ' on'), id: 'auto-seal', onclick: chooseAuto,
+      title: t('Seal new and changed work by itself while this tab is open'),
+    }, auto.mode === 'off' ? t('Auto-seal: off') : t('Auto-seal: on')),
     h('div', { class: 'spacer' }),
     p ? h('button', { class: 'ghost small', onclick: () => checkConfirmations(), disabled: state.checking },
       state.checking ? t('Checking…') : tn(p, '1 waiting for Bitcoin', '{n} waiting for Bitcoin')) : null,
@@ -800,7 +894,10 @@ function detailPanel() {
       versions.map((s) => h('div', { class: 'version' },
         h('code', {}, s.sha256.slice(0, 10)),
         h('span', {}, fmtDate(s.sealedAt)),
-        h('span', { class: 'muted' }, s.state === 'confirmed' ? `₿ #${s.bitcoin.height}` : t('waiting'))))) : null);
+        h('span', { class: 'muted' }, s.state === 'confirmed' ? `₿ #${s.bitcoin.height}` : t('waiting')),
+        s.sha256 === st?.sha256 && f.status !== 'changed' ? h('span', { class: 'muted' }, t('this file'))
+          : s.kept ? h('button', { class: 'ghost small', title: t('Download the copy kept of this version'), onclick: () => downloadVersion(art, s) }, '↓')
+            : h('span', { class: 'muted', title: t('This version was saved over and no copy was kept: only its proof remains.') }, t('gone'))))) : null);
 }
 
 function vaultScreen(app) {
@@ -866,7 +963,7 @@ setInterval(() => checkConfirmations({ quiet: true }), 10 * 60 * 1000);
 // Test hook for tools/smoke.mjs: a folder picker can't be clicked headless,
 // so local runs with ?opfs open the browser's private storage as the vault.
 if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('opfs')) {
-  window.__cp = { openOpfs: async () => openVault(await navigator.storage.getDirectory()), state };
+  window.__cp = { openOpfs: async () => openVault(await navigator.storage.getDirectory()), state, AUTO };
 }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

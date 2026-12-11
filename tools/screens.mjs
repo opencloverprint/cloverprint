@@ -13,7 +13,7 @@
 // collection (see site/art/CREDITS.md).
 //
 // Output: docs/screens/*.png (README) and site/screens/*.webp (website).
-import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, cpSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -138,11 +138,12 @@ page.on((m) => {
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
 });
 
-async function save(name, { w = 1440, h = 900, mobile = false } = {}) {
+async function save(name, { w = 1440, h = 900, mobile = false, web = true } = {}) {
   await sleep(500);
   await page.size(w, h, 1, mobile);
   await sleep(300);
   writeFileSync(join(PNG, `${name}.png`), await page.shot({ format: 'png' }));
+  if (!web) { console.log('  captured', name); return; } // only the README shows this one
   await page.size(w, h, 2, mobile);
   await sleep(400);
   writeFileSync(join(WEBP, `${name}.webp`), await page.shot({ format: 'webp', quality: 82 }));
@@ -290,15 +291,16 @@ try {
     }
     return dir;
   };
-  const askCarmen = async (dir, shot) => {
+  const askCarmen = async (dir, shot, { wait = '.chain', top = null, web = true } = {}) => {
     await page.goto(`${server.origin}/verify/`);
     await page.until('document.querySelector(".dropzone")', 10000, 'verify');
     const { root } = await page.send('DOM.getDocument', { depth: -1 });
     const { nodeId } = await page.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[webkitdirectory]' });
     await page.send('DOM.setFileInputFiles', { nodeId, files: [dir] });
-    await page.until('document.querySelector(".chain")', 90000, 'trail view');
+    await page.until(`document.querySelector(${JSON.stringify(wait)})`, 90000, 'the result');
+    if (top) await page.eval(`document.querySelector(${JSON.stringify(top)}).scrollIntoView({ block: 'start' })`);
     await sleep(800);
-    await save(shot, { w: 900, h: 1100 });
+    await save(shot, { w: 900, h: 1100, web });
   };
   const artDir = await exportWork(ART);
   const gameDir = await exportWork(GAME);
@@ -307,6 +309,24 @@ try {
   writeFileSync(join(gameDir, 'src', 'moth.gd'), GAME_STEPS[1].files['src/moth.gd']);
   await askCarmen(artDir, 'ask-carmen');
   await askCarmen(gameDir, 'ask-carmen-project');
+
+  // ---- 4b. A copy that was saved again: no proof of its own, found by its looks ----
+  // What a repost is: a part of the finished painting, smaller, saved again as a JPEG.
+  const FINAL = STAGES.at(-1).name;
+  const repost = await page.eval(`(async () => {
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(${JSON.stringify(ART)});
+    const bmp = await createImageBitmap(await (await dir.getFileHandle(${JSON.stringify(FINAL)})).getFile());
+    const sx = Math.round(bmp.width * 0.4), sy = Math.round(bmp.height * 0.1), sw = Math.round(bmp.width * 0.56), sh = Math.round(bmp.height * 0.82);
+    const c = new OffscreenCanvas(520, Math.round(520 * sh / sw));
+    c.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.7 });
+    return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
+  })()`);
+  const foundDir = join(ROOT, 'scratch', 'export', 'found online');
+  rmSync(foundDir, { recursive: true, force: true });
+  cpSync(artDir, join(foundDir, ART), { recursive: true });
+  writeFileSync(join(foundDir, 'seen on a feed.jpg'), Buffer.from(repost, 'base64'));
+  await askCarmen(foundDir, 'ask-carmen-lookalike', { wait: '.verdict.look', top: '.result:has(.verdict.look)', web: false });
 
   // ---- 5. welcome, desktop + phone ----
   await page.goto(`${server.origin}/app/`);

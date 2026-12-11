@@ -4,13 +4,14 @@
 // with the command line.
 import * as ots from '../lib/ots.js';
 import { fromHex } from '../lib/sha256.js';
-import { checkFiles } from '../lib/check.js';
-import { thumbnailUrl } from '../lib/preview.js';
+import { checkFiles, lookalikeSets } from '../lib/check.js';
+import { thumbnailUrl, previewOf, kindOf, ext } from '../lib/preview.js';
+import { findLookalikes, signatureOfBlob, LIKELY } from '../lib/lookalike.js';
 import { t, tn, getLang, setLang } from '../lib/i18n.js';
 import { h, $, brand, download, fmtDate, fmtSize } from '../lib/dom.js';
 
 const APP_URL = new URL('../app/', location.href).href;
-let results = null; // { items, works }
+let results = null; // { items, works, look? }
 let busy = null;
 
 // ---------- collecting dropped files ----------
@@ -55,6 +56,41 @@ async function check(list) {
   }
   busy = null;
   render();
+  lookForCopies(results).catch(() => { results.look = null; render(); });
+}
+
+// ---------- look-alikes: a picture that was saved again ----------
+
+// A copy that was resized, cropped or recompressed has a new fingerprint, so
+// no proof matches it. Pictures without a proof are compared, by eye as it
+// were, with the pictures that have one. See lib/lookalike.js.
+const MAX_UNKNOWN = 20, MAX_KNOWN = 400;
+const isPicture = (name) => (kindOf(name) === 'image' && ext(name) !== 'svg') || kindOf(name) === 'zipped';
+async function pictureOf(file) {
+  const p = await previewOf(file);
+  return p.kind === 'image' ? signatureOfBlob(p.blob) : null;
+}
+
+async function lookForCopies(mine) {
+  const sets = lookalikeSets(mine);
+  const unknown = sets.unknown.filter((x) => isPicture(x.art.file.name));
+  const known = sets.known.filter((k) => isPicture(k.art.file.name));
+  if (!unknown.length) return;
+  const u = unknown.slice(0, MAX_UNKNOWN), k = known.slice(0, MAX_KNOWN);
+  mine.look = { known: k.length, done: !k.length, capped: u.length < unknown.length || k.length < known.length };
+  for (const x of u) x.compared = true;
+  if (results === mine) render();
+  if (!k.length) return;
+  const found = await findLookalikes(u, k, {
+    read: (x) => pictureOf(x.art.file),
+    onProgress: (p) => {
+      const el = $('#looking');
+      if (el && results === mine) el.textContent = t('Looking for pictures that look alike… {i} of {n}', p);
+    },
+  });
+  for (const [item, match] of found) item.lookalike = match;
+  mine.look.done = true;
+  if (results === mine) render();
 }
 
 // ---------- rendering ----------
@@ -98,11 +134,58 @@ const waitBox = (extra) => h('div', { class: 'verdict wait' },
   h('p', {}, t('The timestamp servers received it, but it isn\'t in a Bitcoin block yet. That usually takes a few hours. Check again later.')),
   extra);
 
+// The name a sealed file goes by: a kept copy of an earlier version is
+// stored under its fingerprint, so it is called by the name it was sealed as.
+const nameOf = (art, item) => (art.kept && item?.stage ? item.stage.name : art.path);
+
+// A picture, shown whole, with a frame around the part that matters.
+function lookPicture(file, caption, box) {
+  const pic = h('div', { class: 'look-pic' });
+  thumbnailUrl(file).then((r) => {
+    if (!r.url) return;
+    pic.append(h('img', { src: r.url, alt: '' }));
+    if (box) {
+      pic.append(h('div', {
+        class: 'look-frame',
+        style: { left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` },
+      }));
+    }
+  });
+  return h('figure', {}, pic, h('figcaption', {}, caption));
+}
+
+function lookBox(item) {
+  const m = item.lookalike;
+  const name = nameOf(m.known.art, m.known.item);
+  const v = m.known.item.verdict;
+  const how = m.kind === 'same' ? t('It looks like the same picture as "{name}", saved again.', { name })
+    : m.kind === 'part' ? t('It looks like a part of "{name}": a cropped copy.', { name })
+      : t('"{name}" appears inside it, as in a screenshot or a framed copy.', { name });
+  return h('div', { class: 'verdict look' },
+    h('strong', {}, t('No proof for this exact file, but it looks like one that has a proof.')),
+    h('p', {}, how, m.mirrored ? ' ' + t('It is mirrored.') : null),
+    h('p', {}, v.ok
+      ? t('"{name}" existed by {d}.', { name, d: fmtDate(v.time) })
+      : t('"{name}" is sealed and waiting for Bitcoin.', { name })),
+    h('div', { class: 'look-pair' },
+      lookPicture(item.art.file, t('This file'), m.kind === 'inside' ? m.box : null),
+      lookPicture(m.known.art.file, t('Has a proof'), m.kind === 'part' ? m.box : null)),
+    h('p', {}, t('Likeness: {p}%.', { p: Math.min(99, Math.round(m.score * 100)) }), ' ',
+      m.score >= LIKELY ? null : t('They share most of their shapes but not all: it could also be a variant or a redrawing.') + ' ',
+      t('Cloverprint compared small grey copies of the two pictures. That is a pointer, not a proof: compare them yourself. The proof is the sealed file and its date.')));
+}
+
 function verdictBox(item) {
   if (item.error) return h('div', { class: 'verdict bad' }, h('strong', {}, '✗ ' + t('This isn\'t a readable proof.')), ' ', item.error);
+  if (item.lookalike) return lookBox(item);
   if (item.noProof) {
+    const look = results?.look;
     return h('div', { class: 'verdict none' }, h('strong', {}, t('No proof for this file.')), ' ',
-      t('If the file was edited, even re-saved with changes, its fingerprint changes and the old proof no longer matches.'));
+      t('If the file was edited, even re-saved with changes, its fingerprint changes and the old proof no longer matches.'),
+      !item.compared || !look?.done ? null
+        : h('p', {}, look.known
+          ? tn(look.known, 'It doesn\'t look like the sealed picture here either.', 'It doesn\'t look like any of the {n} sealed pictures here either.')
+          : t('Is it a copy of a picture you sealed: resized, cropped, saved again? Drop it here together with the sealed folder, and Carmen will look for the picture it was made from.')));
   }
   const v = item.verdict;
   const fileLine = item.art
@@ -130,8 +213,9 @@ function itemCard(item) {
   return h('div', { class: 'result' },
     img,
     h('div', { class: 'result-body' },
-      h('h3', {}, item.art ? item.art.path : item.proofName),
-      item.art ? h('p', { class: 'muted' }, fmtSize(item.art.file.size)) : null,
+      h('h3', {}, item.art ? nameOf(item.art, item) : item.proofName),
+      item.art ? h('p', { class: 'muted' }, fmtSize(item.art.file.size),
+        item.art.kept ? ' · ' + t('an earlier version, kept by Cloverprint') : null) : null,
       verdictBox(item),
       item.sha ? h('p', { class: 'fp' }, h('span', { class: 'muted' }, t('Fingerprint') + ' '), h('code', {}, item.sha)) : null,
       proofButton(item, (item.proofName || 'proof.ots').split('/').pop())));
@@ -227,7 +311,12 @@ function render() {
     busy ? h('div', { class: 'busy-inline' }, busy) : dropZone(),
     results ? [
       results.works.filter((w) => w.chain).map(chainView),
-      h('section', { class: 'results' }, results.items.length ? results.items.map(itemCard) : h('p', {}, t('No files to check.'))),
+      results.look && !results.look.done ? h('div', { class: 'busy-inline', id: 'looking' }, t('Looking for pictures that look alike…')) : null,
+      results.look?.done && results.look.capped ? h('p', { class: 'muted' }, t('There were too many pictures to compare them all, so only some were compared.')) : null,
+      // A look-alike is what the person came for: it goes first.
+      h('section', { class: 'results' }, results.items.length
+        ? [...results.items].sort((a, b) => !!b.lookalike - !!a.lookalike).map(itemCard)
+        : h('p', {}, t('No files to check.'))),
       h('button', { class: 'ghost', onclick: () => { results = null; render(); } }, t('Check something else')),
     ] : null,
     h('section', { class: 'explain' },
@@ -235,6 +324,7 @@ function render() {
       h('ul', {},
         h('li', {}, t('A ✓ means this exact file, byte for byte, existed by that date. Changing even one pixel or one letter gives a different fingerprint.')),
         h('li', {}, t('A snapshot is one proof for a whole folder: a list of every file and its fingerprint. A ✓ on the list covers every file that matches it.')),
+        h('li', {}, t('A copy that was resized, cropped or saved again has a different fingerprint, so no proof matches it. Drop it together with the sealed original and Carmen points out which sealed picture it looks like. A likeness is a pointer, not a proof.')),
         h('li', {}, t('It does not prove who made it. A trail of earlier sketches, drafts and snapshots, each sealed before the final, is what makes it strong evidence of authorship.')),
         h('li', {}, t('It is not a copyright registration. How much it counts in a dispute depends on the country.')),
         h('li', {}, t('You don\'t have to trust Cloverprint: proofs are standard OpenTimestamps files, checkable with the official tools.'))))));

@@ -28,6 +28,7 @@ button:focus-visible, .tile:focus-visible, a:focus-visible { outline: 3px solid 
 .primary.big { font-size: 1.15rem; padding: 14px 26px; }
 .ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .ghost:hover:not(:disabled) { background: #efe8da; }
+.ghost.on, .ghost.on:hover:not(:disabled) { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf-dark); }
 .small { padding: 5px 10px; font-size: .9rem; }
 .danger { color: var(--red); }
 button.danger:not(.ghost) { background: var(--red); color: white; }
@@ -112,7 +113,8 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .fp button { justify-self: start; }
 .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .versions h3 { font-size: .9rem; margin: 6px 0; color: var(--muted); }
-.version { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; font-size: .85rem; padding: 4px 0; border-top: 1px solid var(--line); }
+.version { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; font-size: .85rem; padding: 4px 0; border-top: 1px solid var(--line); }
+.version button { padding: 0 8px; min-height: 0; line-height: 1.5; }
 
 /* a project: the whole folder, sealed as snapshots */
 .main > .status-line { margin: 0 0 14px; }

@@ -169,3 +169,94 @@ test('import never overwrites', async () => {
   const names = await V.importFiles(root, 'Night Market', [new File(['x'], 'final.png'), new File(['y'], 'new.png')]);
   assert.deepEqual(names, ['final (2).png', 'new.png']);
 });
+
+test('kept versions: a file saved over again keeps every sealed version', async () => {
+  const root = vault();
+  const keep = { ...opts, keep: true };
+  const first = await V.seal((await V.scanVault(root)).artworks, keep);
+  assert.equal(first.kept, 4, 'every file sealed stage by stage is copied');
+  assert.deepEqual([first.notKept, first.replaced], [[], []]);
+  root.put('Night Market/final.png', 'final, but better', 5000);
+  const second = await V.seal((await V.scanVault(root)).artworks, keep);
+  assert.deepEqual([second.sealed, second.kept, second.replaced], [1, 1, []]);
+  const nm = (await V.scanVault(root)).artworks[1];
+  assert.equal(nm.trail.stages.length, 2);
+  // Each stage names its copy, and the copy is the bytes that were sealed.
+  const texts = [];
+  for (const st of nm.trail.stages) {
+    assert.equal(st.kept, `versions/${st.sha256}.png`);
+    texts.push(await (await V.readVersion(nm.dir, st)).text());
+  }
+  assert.deepEqual(texts, ['final', 'final, but better']);
+  // The copies live with the proofs, and are never taken for works of their own.
+  assert.deepEqual(nm.files.map((f) => f.name), ['final.png']);
+  assert.equal(root.tree().filter((p) => p.startsWith('Night Market/cloverprint/versions/')).length, 2);
+  // Nothing new: nothing more is kept.
+  assert.equal((await V.seal((await V.scanVault(root)).artworks, keep)).kept, 0);
+});
+
+test('without kept versions, sealing says which earlier version is now gone', async () => {
+  const root = vault();
+  await V.seal((await V.scanVault(root)).artworks, opts);
+  root.put('Night Market/final.png', 'second', 5000);
+  const r = await V.seal((await V.scanVault(root)).artworks, opts);
+  assert.deepEqual([r.kept, r.replaced], [0, [{ work: 'Night Market', name: 'final.png' }]]);
+  // Keeping starts late: the first version is still gone, later ones are not.
+  root.put('Night Market/final.png', 'third', 6000);
+  assert.equal((await V.seal((await V.scanVault(root)).artworks, { ...opts, keep: true })).replaced.length, 1);
+  root.put('Night Market/final.png', 'fourth', 7000);
+  assert.equal((await V.seal((await V.scanVault(root)).artworks, { ...opts, keep: true })).replaced.length, 0);
+  const nm = (await V.scanVault(root)).artworks[1];
+  assert.deepEqual(nm.trail.stages.map((s) => !!s.kept), [false, false, true, true]);
+  assert.equal(await V.readVersion(nm.dir, nm.trail.stages[0]), null);
+});
+
+test('a kept version moves with its file to another work', async () => {
+  const root = vault();
+  await V.seal((await V.scanVault(root)).artworks, { ...opts, keep: true });
+  await V.moveFile(root, 'Moth Queen', '01 thumb.png', 'Night Market');
+  const [mq, nm] = (await V.scanVault(root)).artworks;
+  const moved = nm.trail.stages.find((s) => s.name === '01 thumb.png');
+  assert.equal(await (await V.readVersion(nm.dir, moved)).text(), 'thumb');
+  assert.ok(!root.tree().some((p) => p === `Moth Queen/cloverprint/${moved.kept}`));
+  assert.equal(mq.trail.stages.length, 2);
+});
+
+test('a copy that cannot be made is reported, and the seal still stands', async () => {
+  const root = vault();
+  const { artworks } = await V.scanVault(root);
+  // The folder for copies can't be created: something else has its name.
+  root.put('Night Market/cloverprint/versions', 'in the way', 1);
+  const r = await V.seal(artworks, { ...opts, keep: true });
+  assert.equal(r.sealed, 4);
+  assert.equal(r.kept, 3);
+  assert.deepEqual(r.notKept.map((x) => [x.work, x.name]), [['Night Market', 'final.png']]);
+  const nm = (await V.scanVault(root)).artworks[1];
+  assert.equal(nm.files[0].status, 'pending');
+  assert.equal(nm.trail.stages[0].kept, undefined);
+});
+
+test('pendingOf: what is waiting to be sealed, and a key that follows every change', async () => {
+  const root = vault().put('Game/project.godot', 'config', 4000).put('Game/src/a.gd', 'a', 4500);
+  let p = V.pendingOf(await V.scanVault(root));
+  assert.equal(p.count, 6, 'four loose stages and two project files');
+  assert.equal(p.newest, 4500);
+  await V.seal((await V.scanVault(root)).artworks, opts);
+  p = V.pendingOf(await V.scanVault(root));
+  assert.deepEqual([p.count, p.key, p.newest], [0, '', 0]);
+  // A stage file that changes, then keeps changing.
+  root.put('Night Market/final.png', 'more', 6000);
+  const a = V.pendingOf(await V.scanVault(root));
+  root.put('Night Market/final.png', 'more and more', 6500);
+  const b = V.pendingOf(await V.scanVault(root));
+  assert.deepEqual([a.count, b.count, b.newest], [1, 1, 6500]);
+  assert.notEqual(a.key, b.key);
+  // In a project only what differs from the last snapshot is waiting.
+  root.put('Game/src/a.gd', 'a, edited', 7000);
+  root.children.get('Game').children.delete('project.godot');
+  const c = V.pendingOf(await V.scanVault(root));
+  assert.equal(c.count, 3);
+  assert.match(c.key, /Game\/project\.godot\|gone/);
+  assert.match(c.key, /Game\/src\/a\.gd\|9\|7000/);
+  assert.equal(c.newest, 7000);
+});
