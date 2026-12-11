@@ -84,6 +84,9 @@ moth-game/                   ← one project = one work
 - [ ] A tested GitHub Action that seals on every push (a sketch is in SNAPSHOTS.md)
 - [ ] Publish the tool to npm (see [NPM.md](NPM.md))
 - [x] New website and README screenshots that show a project next to an artwork (`tools/screens.mjs` now builds a sample game with real commits)
+- [x] Real sample artwork: Seurat's studies and the finished *La Grande Jatte* from the Art Institute of Chicago's open-access collection (CC0) replace the code-drawn illustration on the website and in the screenshots. The fingerprints shown are the files' real ones
+- [x] Clover Card and process strip show each stage whole instead of cropping it to the tile
+- [ ] Trailer draft (`trailer/`) still uses the code-drawn "Moth Queen"; its look needs redoing around the real artwork
 - [ ] Read git's own tree, so a snapshot can say whether the files are exactly the commit's
 
 ### v2: toggles

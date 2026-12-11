@@ -156,7 +156,7 @@ No build step and no dependencies. Serve the folder with any static server and o
 - Offline build and release: `node tools/release.mjs`, see [docs/RELEASING.md](docs/RELEASING.md).
 - Security reports: [SECURITY.md](SECURITY.md).
 
-The sample artwork in the screenshots and on the website, "Moth Queen", is drawn by code in [site/art.js](site/art.js), not by AI.
+The sample artwork in the screenshots and on the website is by Georges Seurat: four studies, the oil sketch and the finished *A Sunday on La Grande Jatte — 1884*. They are real stages of a real work, from the Art Institute of Chicago's open-access collection, and they are in the public domain (CC0), not under this project's license. The files are the museum's own, unedited; each is credited in [site/art/CREDITS.md](site/art/CREDITS.md). No AI is involved anywhere.
 
 ## License
 

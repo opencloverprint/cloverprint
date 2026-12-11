@@ -22,11 +22,12 @@ export const ES = {
 
   'rw.eyebrow': 'Haz scroll para rebobinar',
   'rw.t5': 'Esto es lo que tiene quien roba.',
-  'rw.s5': 'Un solo archivo terminado, copiado de tu publicación. Nada antes.',
-  'rw.tn': 'Esto es lo que tienes tú.',
-  'rw.sn': '{stage}, sellado el {date}, días antes de que existiera el final.',
-  'rw.t0': 'Hasta la primera miniatura.',
-  'rw.s0': 'Seis etapas, cada una sellada antes de que existiera la siguiente. Nadie puede falsificar esto después.',
+  'rw.s5': 'Una sola imagen terminada. Nada antes.',
+  'rw.tn': 'Esto es lo que tiene quien la hizo.',
+  'rw.sn': '{stage}, {date}: hecho antes de que existiera la pintura final.',
+  'rw.t0': 'Hasta los primeros estudios.',
+  'rw.s0': 'Georges Seurat guardó sus estudios. Sella tus propias etapas mientras las haces, y cada una lleva una fecha pública que nadie puede falsificar después.',
+  'rw.credit': 'Georges Seurat, estudios para <em>Tarde de domingo en la isla de la Grande Jatte</em> y la pintura terminada. Imágenes del <a href="https://www.artic.edu/artworks/27992" rel="noopener">Art Institute of Chicago</a>, dominio público (CC0). El código bajo cada una es la huella real de ese archivo.',
 
   'how.eyebrow': 'Cómo funciona',
   'how.h2': 'Tres pasos. Sin cuenta, sin cartera, sin subir nada.',
@@ -148,5 +149,5 @@ export const ES = {
   'ft.app': 'App',
   'ft.carmen': 'Pregúntale a Carmen',
   'ft.sec': 'Seguridad',
-  'ft.fine': 'Sin cookies, sin analíticas, sin rastreadores. La obra y las fechas de ejemplo en esta página son ilustraciones, dibujadas con código, no con IA. AGPL-3.0.',
+  'ft.fine': 'Sin cookies, sin analíticas, sin rastreadores. La obra de ejemplo es de Georges Seurat (1859–1891), de la colección de acceso abierto del Art Institute of Chicago, dominio público (CC0); Cloverprint no está afiliado al museo. Sin IA. AGPL-3.0.',
 };

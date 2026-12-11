@@ -17,6 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f6f1e7">
 <link rel="stylesheet" href="site/site.css">
+<link rel="preload" as="image" href="site/art/06-final.jpg">
 <script type="module" src="site/site.js"></script>
 </head>
 <body>
@@ -68,7 +69,7 @@
     <div class="rewind-copy">
       <p class="eyebrow" data-t="rw.eyebrow">Scroll to rewind</p>
       <h2 class="rewind-title" id="rw-title">This is what a thief has.</h2>
-      <p class="rewind-sub" id="rw-sub">One finished file. Nothing before it.</p>
+      <p class="rewind-sub" id="rw-sub">One finished picture. Nothing before it.</p>
       <ol class="timeline" id="timeline"></ol>
     </div>
     <figure class="rewind-frame">
@@ -78,6 +79,7 @@
         <span class="stamp-date" id="stamp-date"></span>
         <code class="stamp-fp" id="stamp-fp"></code>
       </figcaption>
+      <p class="rewind-credit" data-t="rw.credit">Georges Seurat, studies for <em>A Sunday on La Grande Jatte — 1884</em> and the finished painting. Images from <a href="https://www.artic.edu/artworks/27992" rel="noopener">the Art Institute of Chicago</a>, public domain (CC0). The code under each one is that file's real fingerprint.</p>
     </figure>
   </div>
 </section>
@@ -252,12 +254,12 @@ moth-game: one project, 412 files (38 MB), git commit 9c1e04ab77 on main
     <figure class="reveal"><img src="docs/screens/clover-card.png" alt="A Clover Card: six dated stages of the artwork" loading="lazy" width="1080" height="1350"><figcaption data-t="sc.card">The Clover Card: post it next to your work.</figcaption></figure>
     <div class="extras-copy reveal">
       <h3 data-t="sc.vh">What's on disk</h3>
-<pre class="tree" id="tree" aria-label="Folder layout">My Work/
-  Moth Queen/
-    01 thumbnail.png
-    02 sketch.png
+<pre class="tree" id="tree" aria-label="Folder layout">Sample vault/
+  La Grande Jatte/
+    01 trees.jpg
+    02 tree trunks.jpg
     …
-    06 final.png
+    06 final.jpg
     cloverprint/
       trail.json
       stamps/3f9a…5d48.ots
@@ -353,7 +355,7 @@ moth-game: one project, 412 files (38 MB), git commit 9c1e04ab77 on main
     <a href="https://github.com/opencloverprint/cloverprint">GitHub</a>
     <a href="https://github.com/opencloverprint/cloverprint/blob/main/SECURITY.md" data-t="ft.sec">Security</a>
   </div>
-  <p class="footer-fine" data-t="ft.fine">No cookies, no analytics, no trackers. The sample artwork and dates on this page are illustrations, drawn with code, not AI. AGPL-3.0.</p>
+  <p class="footer-fine" data-t="ft.fine">No cookies, no analytics, no trackers. The sample artwork is by Georges Seurat (1859–1891), from the Art Institute of Chicago's open-access collection, public domain (CC0); Cloverprint is not affiliated with the museum. No AI. AGPL-3.0.</p>
 </footer>
 </body>
 </html>

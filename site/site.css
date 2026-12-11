@@ -70,14 +70,16 @@ p { margin: 0; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 .trust { display: flex; gap: 22px; flex-wrap: wrap; list-style: none; padding: 0; margin: 28px 0 0; color: var(--muted); font-size: .95rem; }
 .trust li::before { content: "✓"; color: var(--leaf); font-weight: 800; margin-right: 8px; }
-.hero-art { position: relative; aspect-ratio: 4 / 5; justify-self: center; width: min(100%, 420px, 58vh); margin-right: 40px; }
+.hero-art { position: relative; aspect-ratio: 1 / 1; justify-self: center; width: min(100%, 500px, 64vh); }
 .fan { position: absolute; inset: 0; }
-.fan-card { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); background: var(--card); transform-origin: 30% 100%; transition: transform 1.1s cubic-bezier(.2, .8, .2, 1), opacity .8s; }
-.fan-card img { width: 100%; height: 100%; object-fit: cover; }
+/* Each card is a photograph of a real sheet or canvas, at its own shape, with a thin white edge like a print. */
+.fan-card { position: absolute; padding: 5px; border-radius: 6px; box-shadow: var(--shadow); background: var(--card); transform-origin: 50% 100%; transition: transform 1.1s cubic-bezier(.2, .8, .2, 1), opacity .7s; }
+.fan-card img { display: block; width: 100%; height: auto; border-radius: 2px; }
+.fan-final { left: 0; right: 0; bottom: 0; }
 .fan-card .tag { position: absolute; left: 12px; bottom: 12px; font: 600 .75rem var(--sans); background: rgb(255 253 248 / 92%); color: var(--ink); padding: 4px 10px; border-radius: 999px; }
 .hero-chip { position: absolute; display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 999px; padding: 10px 16px; font: 600 .9rem var(--sans); box-shadow: var(--shadow); animation: float 6s ease-in-out infinite; z-index: 5; }
-.chip-a { left: -28px; top: 14%; }
-.chip-b { right: -22px; bottom: 18%; animation-delay: -3s; }
+.chip-a { left: -26px; bottom: 50%; }
+.chip-b { right: -18px; bottom: 7%; animation-delay: -3s; }
 .dot { width: 10px; height: 10px; border-radius: 50%; }
 .dot.ok { background: var(--leaf); box-shadow: 0 0 0 4px var(--leaf-soft); }
 .dot.btc { background: var(--amber); box-shadow: 0 0 0 4px #f6e7cc; }
@@ -96,14 +98,17 @@ p { margin: 0; }
 .timeline li.on .node { background: #7fd39b; border-color: #7fd39b; box-shadow: 0 0 0 5px rgb(127 211 155 / 20%); }
 .timeline li.current { color: #fff; font-weight: 700; }
 .timeline li .when { font-family: var(--mono); font-size: .82rem; opacity: .8; }
-.rewind-frame { margin: 0; position: relative; justify-self: center; width: min(100%, 520px); }
-.stack { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgb(0 0 0 / 45%); background: var(--paper); }
-.stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
+.rewind-frame { margin: 0; position: relative; justify-self: center; width: min(100%, 540px, 62vh); }
+/* A square the works sit in whole, each at its own shape: some are upright sheets, some wide. */
+.stack { position: relative; aspect-ratio: 1 / 1; }
+.stack img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 30px 80px rgb(0 0 0 / 45%); opacity: 0; transition: opacity .45s ease; }
 .stack img.on { opacity: 1; }
-.stamp { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; background: rgb(18 23 51 / 78%); backdrop-filter: blur(8px); color: #fff8e6; border-radius: 12px; padding: 12px 16px; }
+.stamp { margin-top: 18px; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; background: rgb(255 255 255 / 7%); border: 1px solid rgb(255 255 255 / 10%); color: #fff8e6; border-radius: 12px; padding: 12px 16px; }
 .stamp-stage { font-weight: 700; }
 .stamp-date { justify-self: end; color: #9fd3ae; font-family: var(--mono); font-size: .85rem; }
 .stamp-fp { grid-column: 1 / -1; font-size: .74rem; color: #aab0d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rewind-credit { margin: 12px 2px 0; font-size: .8rem; line-height: 1.45; color: #8f93b8; }
+.rewind-credit a { color: #c9cbe0; }
 
 /* ---------- how ---------- */
 .how, .kinds, .lab, .travel, .chain-sec, .showcase, .honest, .faq, .get, .carmen-sec { padding: 120px 0; }
@@ -174,11 +179,12 @@ p { margin: 0; }
 .chain-sec .section-lede { color: #b8bcd8; }
 .chain { width: var(--wrap); margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; position: relative; }
 .link-card { position: relative; padding: 0 10px; }
-.link-card img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
+.link-card .lc-art { position: relative; aspect-ratio: 1 / 1; }
+.link-card img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 3px; box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
 .link-card .lc-name { margin-top: 12px; font-weight: 700; color: #fff8e6; font-size: .95rem; }
 .link-card code { display: block; font-size: .72rem; color: #9fa5cc; margin-top: 4px; }
 .link-card code.prev { color: #7fd39b; }
-.link-card::after { content: ""; position: absolute; top: 30%; right: -9px; width: 18px; height: 3px; background: #7fd39b; border-radius: 3px; transform: scaleX(0); transform-origin: left; transition: transform .4s; }
+.link-card::after { content: ""; position: absolute; top: 34%; right: -9px; width: 18px; height: 3px; background: #7fd39b; border-radius: 3px; transform: scaleX(0); transform-origin: left; transition: transform .4s; }
 .link-card:last-child::after { display: none; }
 .chain.in .link-card::after { transform: scaleX(1); }
 .chain .link-card { opacity: 0; transform: translateY(24px); transition: opacity .6s, transform .6s; }

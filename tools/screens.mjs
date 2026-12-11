@@ -6,15 +6,19 @@
 // The sample vault lives in the browser's private storage inside a persistent
 // profile (scratch/screens-profile), so a later run shows the SAME seals,
 // confirmed in Bitcoin by then. Nothing in these screenshots is faked: the
-// seals are real stamps on the public calendars, and the sample game's
-// commits are real commits (made with git in scratch/sample-game).
+// seals are real stamps on the public calendars, the sample game's commits
+// are real commits (made with git in scratch/sample-game), and the artwork
+// is real: Georges Seurat's studies for "A Sunday on La Grande Jatte" and the
+// finished painting, from the Art Institute of Chicago's open-access
+// collection (see site/art/CREDITS.md).
 //
 // Output: docs/screens/*.png (README) and site/screens/*.webp (website).
-import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { launch, serve, ROOT, sleep } from './cdp.mjs';
-import { stageSvg } from '../site/art.js';
+import { STAGES, EXTRAS, artUrl } from '../site/art.js';
 
 const RESET = process.argv.includes('--reset');
 const profileDir = join(ROOT, 'scratch', 'screens-profile');
@@ -24,6 +28,21 @@ const PNG = join(ROOT, 'docs', 'screens');
 const WEBP = join(ROOT, 'site', 'screens');
 mkdirSync(PNG, { recursive: true });
 mkdirSync(WEBP, { recursive: true });
+
+// ---- the sample artworks: the museum's own files, laid out the way an artist would keep them ----
+const ART = 'La Grande Jatte';
+const BATHERS = 'Bathers at Asnières';
+const MUFF = 'Woman with a Muff';
+const art = (file) => readFileSync(fileURLToPath(artUrl(file))).toString('base64');
+const VAULT = [
+  ...STAGES.map((s) => ({ work: ART, name: s.name, b64: art(s.file) })),
+  {
+    work: ART, name: 'notes.md',
+    b64: Buffer.from('# A Sunday on La Grande Jatte\n\nGeorges Seurat, 1884–86: four studies, the oil sketch and the finished painting.\nA sample vault. Images: the Art Institute of Chicago, public domain (CC0).\n').toString('base64'),
+  },
+  { work: BATHERS, name: 'final study.jpg', b64: art(EXTRAS[0].file) },
+  { work: MUFF, name: 'drawing.jpg', b64: art(EXTRAS[1].file) },
+];
 
 // ---- the sample project: a small game, built in three commits ----
 const GAME = 'moth-game';
@@ -60,7 +79,7 @@ const GAME_STEPS = [
       'README.md': '# Moth Game\n\nA small game about a moth and a garden full of lanterns.\n',
       'project.godot': godot(null),
       'src/moth.gd': mothGd(),
-      'art/moth.svg': stageSvg(1),
+      'design/notes.md': '# Design notes\n\nOne screen, one moth, one light. The moth always flies toward the nearest lit lantern.\n',
     },
   },
   {
@@ -79,7 +98,7 @@ const GAME_STEPS = [
       'README.md': '# Moth Game\n\nA small game about a moth and a garden full of lanterns.\n\nOpen `project.godot` in Godot 4.3 and press Play.\n',
       'ui/title.tscn': '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://src/game.gd" id="1"]\n\n[node name="Title" type="Control"]\nscript = ExtResource("1")\n\n[node name="Start" type="Button" parent="."]\ntext = "Light the first lantern"\n',
       'src/game.gd': 'extends Control\n\nfunc _ready() -> void:\n\t$Start.pressed.connect(_start)\n\nfunc _start() -> void:\n\tget_tree().change_scene_to_file("res://levels/garden.tscn")\n',
-      'art/moth.svg': stageSvg(5),
+      'design/notes.md': '# Design notes\n\nOne screen, one moth, one light. The moth always flies toward the nearest lit lantern.\n\nThe title screen has a single button: "Light the first lantern".\n',
     },
   },
 ];
@@ -138,42 +157,21 @@ try {
 
   // ---- the sample vault: built once, then reused ----
   const fresh = await page.eval(`(async () => {
-    const root = await navigator.storage.getDirectory();
-    for await (const [n] of root.entries()) if (n === 'Moth Queen') return false;
-    const { STAGES, stageSvg } = await import('/site/art.js');
-    const toPng = (svg, w, h) => new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(res, 'image/png'); };
-      img.onerror = rej;
-      img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    });
-    const put = async (dir, name, blob) => { const f = await dir.getFileHandle(name, { create: true }); const w = await f.createWritable(); await w.write(blob); await w.close(); };
-    const mq = await root.getDirectoryHandle('Moth Queen', { create: true });
-    for (let i = 0; i < STAGES.length; i++) {
-      await put(mq, STAGES[i].name, await toPng(stageSvg(i), 1600, 2000));
-      await new Promise((r) => setTimeout(r, 30));
-    }
-    await put(mq, 'notes.md', '# Moth Queen\\n\\nPrint for the spring zine. Moon reference: my own photo, 3 March.\\n');
-    // Two more artworks so the vault looks lived in. Simple drawings by code.
-    const doodle = async (hue, seed) => {
-      const c = new OffscreenCanvas(1200, 1500); const g = c.getContext('2d');
-      g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 1200, 1500);
-      let s = seed; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-      g.strokeStyle = 'hsl(' + hue + ' 35% 30%)'; g.lineCap = 'round';
-      for (let i = 0; i < 26; i++) {
-        g.lineWidth = 3 + r() * 5; g.beginPath();
-        const x = 200 + r() * 800, y = 1400;
-        g.moveTo(x, y); g.bezierCurveTo(x + (r() - .5) * 400, 1000, x + (r() - .5) * 500, 600, x + (r() - .5) * 600, 200 + r() * 300); g.stroke();
-      }
-      return c.convertToBlob({ type: 'image/png' });
-    };
-    const nm = await root.getDirectoryHandle('Night Market', { create: true });
-    await put(nm, 'layout.png', await doodle(30, 5));
-    await put(nm, 'figures.png', await doodle(200, 9));
-    const fern = await root.getDirectoryHandle('Fern Study', { create: true });
-    await put(fern, 'page 1.png', await doodle(140, 3));
+    for await (const [n] of (await navigator.storage.getDirectory()).entries()) if (n === ${JSON.stringify(ART)}) return false;
     return true;
   })()`);
+  if (fresh) {
+    // The files go in one at a time, in order, so their dates on disk follow the stages.
+    for (const f of VAULT) {
+      await page.eval(`(async () => {
+        const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(${JSON.stringify(f.work)}, { create: true });
+        const bytes = Uint8Array.from(atob(${JSON.stringify(f.b64)}), (c) => c.charCodeAt(0));
+        const w = await (await dir.getFileHandle(${JSON.stringify(f.name)}, { create: true })).createWritable();
+        await w.write(bytes); await w.close();
+      })()`);
+      await sleep(40);
+    }
+  }
   await page.eval('window.__cp.openOpfs()');
   await page.until('document.querySelector(".topbar")', 10000, 'vault');
   if (fresh) {
@@ -181,9 +179,9 @@ try {
     await page.eval(`(async () => {
       const V = await import('/lib/vault.js');
       const { artworks } = await V.scanVault(window.__cp.state.root);
-      await V.seal(artworks.filter(a => a.name !== 'Fern Study'));
+      await V.seal(artworks.filter(a => a.name === ${JSON.stringify(ART)} || a.name === ${JSON.stringify(BATHERS)}));
     })()`);
-    // Fern Study stays unsealed on purpose: new work waiting to be sealed.
+    // The drawing stays unsealed on purpose: new work waiting to be sealed.
   }
   // ---- the sample game: three commits, a snapshot after each, then work in progress ----
   const hasGame = await page.eval(`(async () => {
@@ -226,7 +224,7 @@ try {
 
   // ---- 1. the vault, final selected ----
   await page.eval(`(() => {
-    const b = [...document.querySelectorAll('.side-item')].find(x => x.textContent.includes('Moth Queen')); b.click();
+    const b = [...document.querySelectorAll('.side-item')].find(x => x.textContent.includes(${JSON.stringify(ART)})); b.click();
   })()`);
   await page.until('document.querySelectorAll(".tile img").length >= 6', 15000, 'thumbnails');
   await page.eval(`[...document.querySelectorAll('.tile')].find(t => t.textContent.includes('06 final')).click()`);
@@ -240,7 +238,7 @@ try {
     const b64 = (blob) => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
     const url = 'opencloverprint.github.io/cloverprint/verify';
     return {
-      card: await b64(await makeCard(find('Moth Queen'), url)), strip: await b64(await makeStrip(find('Moth Queen'))),
+      card: await b64(await makeCard(find(${JSON.stringify(ART)}), url)), strip: await b64(await makeStrip(find(${JSON.stringify(ART)}))),
       project: await b64(await makeCard(find(${JSON.stringify(GAME)}), url)),
     };
   })()`);
@@ -258,7 +256,7 @@ try {
   await save('app-project');
 
   // ---- 3. unsealed work + selection bar ----
-  await page.eval(`[...document.querySelectorAll('.side-item')].find(x => x.textContent.includes('Fern Study')).click()`);
+  await page.eval(`[...document.querySelectorAll('.side-item')].find(x => x.textContent.includes(${JSON.stringify(MUFF)})).click()`);
   await sleep(600);
   await save('app-new-work');
 
@@ -302,12 +300,12 @@ try {
     await sleep(800);
     await save(shot, { w: 900, h: 1100 });
   };
-  const queenDir = await exportWork('Moth Queen');
+  const artDir = await exportWork(ART);
   const gameDir = await exportWork(GAME);
   // Someone who receives the game gets it as it was at the last snapshot: undo the work in progress.
   rmSync(join(gameDir, 'levels', 'pond.tscn'), { force: true });
   writeFileSync(join(gameDir, 'src', 'moth.gd'), GAME_STEPS[1].files['src/moth.gd']);
-  await askCarmen(queenDir, 'ask-carmen');
+  await askCarmen(artDir, 'ask-carmen');
   await askCarmen(gameDir, 'ask-carmen-project');
 
   // ---- 5. welcome, desktop + phone ----
